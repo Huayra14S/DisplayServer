@@ -1,0 +1,53 @@
+{
+    "screen": {
+        "height": 1150,
+        "width": 2349
+    },
+    "widgets": {
+        "clock": {
+            "color": "white",
+            "fontSize": 18.5,
+            "lineHeight": 20,
+            "style": "coder",
+            "use24h": true,
+            "visible": true,
+            "x": 80,
+            "y": 950,
+            "zIndex": 10
+        },
+        "performance": {
+            "fontSize": 14,
+            "lineHeight": 18,
+            "visible": true,
+            "x": 20,
+            "y": 20,
+            "zIndex": 5
+        },
+        "gif": {
+            "x": 420,
+            "y": 80,
+            "fontSize": 10,
+            "lineHeight": 10,
+            "zIndex": 1,
+            "visible": true
+        }
+    },
+    "media": {
+        "vanilla-nekopara": {
+            "x": -1400,
+            "y": -1450,
+            "fontSize": 10,
+            "lineHeight": 10,
+            "zIndex": 1,
+            "visible": true
+        },
+        "nekoparadh": {
+            "x": 420,
+            "y": 80,
+            "fontSize": 10,
+            "lineHeight": 10,
+            "zIndex": 1,
+            "visible": true
+        }
+    }
+}

@@ -1,0 +1,242 @@
+/* GLOBAL */
+
+body {
+
+    background: #000;
+    color: #fff;
+
+    font-family: "Courier New", monospace;
+
+    margin: 0;
+
+}
+
+
+/* NAVIGATION */
+
+nav {
+
+    border-bottom: 1px solid #fff;
+
+    padding: 15px;
+
+    text-align: center;
+
+}
+
+
+nav a {
+
+    color: #fff;
+
+    text-decoration: none;
+
+    margin: 15px;
+
+    padding: 0;
+
+}
+
+
+nav a:hover {
+
+    text-decoration: underline;
+
+}
+
+
+/* GENERAL CONTAINERS */
+
+.container {
+
+    margin-top:0;
+
+}
+
+
+/* UPLOAD BOX */
+
+.box {
+
+    border: 1px dashed #fff;
+
+    padding: 30px;
+
+    margin: 30px auto;
+
+    max-width: 500px;
+
+}
+
+
+/* GALLERY CARDS */
+
+.card {
+
+    border: 1px solid #fff;
+
+    padding: 15px;
+
+}
+
+
+.card img {
+
+    max-width: 100%;
+
+}
+
+
+/* LINKS */
+
+a {
+
+    color: #fff;
+
+}
+
+#links {
+
+    position: fixed;
+
+    bottom: 20px;
+
+    left: 20px;
+
+}
+
+
+#links a {
+
+    color: #fff;
+
+    text-decoration: none;
+
+    font-family: "Courier New", monospace;
+
+    margin-right: 20px;
+
+}
+
+
+#links a:hover {
+
+    text-decoration: underline;
+
+}
+
+#popup a {
+
+    display: block;
+
+    color: #fff;
+
+    text-decoration: none;
+
+    padding: 8px;
+
+}
+
+
+#popup a:hover {
+
+    text-decoration: underline;
+
+}
+
+
+/* ASCII TEXT */
+
+pre {
+
+    color: #fff;
+
+    font-family: "Courier New", monospace;
+
+    white-space: pre;
+
+    text-align: center;
+
+}
+
+#screen {
+
+    color:white;
+
+    font-family:"Courier New", monospace;
+
+    white-space:pre;
+
+    font-size:10px;
+
+    line-height:10px;
+
+    position:fixed;
+
+    top:50%;
+
+    right:0;
+
+    transform:translateY(-50%);
+
+    margin:0;
+
+    padding:0;
+
+    text-align:left;
+
+}
+
+
+/* UPLOAD PREVIEWS */
+
+#previewContainer {
+
+    margin-top:30px;
+
+    display:flex;
+
+    gap:10px;
+
+    flex-wrap:wrap;
+
+}
+
+
+
+.previewImage {
+
+    width:80px;
+
+    height:80px;
+
+    object-fit:contain;
+
+}
+
+
+#performance {
+
+    position:fixed;
+
+    top:20px;
+
+    left:20px;
+
+    margin:0;
+
+    padding:0;
+
+    white-space:pre;
+
+    color:white;
+
+    font-family:"Courier New", monospace;
+
+    font-size:14px;
+
+    line-height:18px;
+
+    text-align:left;
+
+}

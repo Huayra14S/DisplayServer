@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Upload</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<style>
+
+html, body {
+
+    margin:0;
+
+    width:100%;
+
+    min-height:100%;
+
+    background:black;
+
+    color:white;
+
+    font-family:"Courier New", monospace;
+
+}
+
+
+
+body {
+
+    padding:30px;
+
+}
+
+
+
+.nav {
+
+    margin-bottom:40px;
+
+}
+
+
+
+.nav a {
+
+    color:white;
+
+    text-decoration:none;
+
+    margin-right:25px;
+
+}
+
+
+
+.nav a:hover {
+
+    text-decoration:underline;
+
+}
+
+
+
+input {
+
+    color:white;
+
+    font-family:"Courier New", monospace;
+
+}
+
+
+
+#preview {
+
+    margin-top:30px;
+
+    max-width:300px;
+
+    max-height:300px;
+
+    display:none;
+
+}
+
+
+
+.upload {
+
+    margin-top:20px;
+
+}
+
+
+
+button {
+
+    background:none;
+
+    border:none;
+
+    color:white;
+
+    font-family:"Courier New", monospace;
+
+    cursor:pointer;
+
+    padding:0;
+
+}
+
+
+
+button:hover {
+
+    text-decoration:underline;
+
+}
+
+
+
+#conversionStatus {
+
+    margin-top:20px;
+
+}
+
+
+
+</style>
+
+</head>
+
+
+
+<body>
+
+
+
+<div class="nav">
+
+<a href="/">HOME</a>
+
+<a href="/gallery">GALLERY</a>
+
+</div>
+
+
+
+
+
+<h2>
+
+UPLOAD IMAGE
+
+</h2>
+
+
+
+
+
+<form
+
+id="uploadForm"
+
+enctype="multipart/form-data"
+
+>
+
+
+
+<input
+
+type="file"
+
+name="files"
+
+id="imageInput"
+
+accept="image/*,.gif"
+
+multiple
+
+>
+
+
+
+<br>
+
+
+
+<div id="previewContainer"></div>
+
+
+
+<br>
+
+
+
+<div class="upload">
+
+<button type="submit">
+
+UPLOAD
+
+</button>
+
+</div>
+
+
+
+</form>
+
+
+
+
+
+<div id="conversionStatus"></div>
+
+
+
+
+
+
+<script>
+
+
+const input =
+document.getElementById(
+    "imageInput"
+);
+
+
+const preview =
+document.getElementById(
+    "preview"
+);
+
+
+const form =
+document.getElementById(
+    "uploadForm"
+);
+
+
+const statusBox =
+document.getElementById(
+    "conversionStatus"
+);
+
+
+
+
+
+input.addEventListener(
+"change",
+function(){
+
+
+    const container =
+    document.getElementById(
+        "previewContainer"
+    );
+
+
+    container.innerHTML = "";
+
+
+
+    Array.from(this.files).forEach(
+    file => {
+
+
+        const img =
+        document.createElement(
+            "img"
+        );
+
+
+        img.className =
+        "previewImage";
+
+
+        img.src =
+        URL.createObjectURL(file);
+
+
+
+        container.appendChild(
+            img
+        );
+
+
+    });
+
+
+});
+
+
+
+
+
+
+
+form.addEventListener(
+"submit",
+async function(e){
+
+
+    e.preventDefault();
+
+
+
+    const formData =
+    new FormData(form);
+
+
+
+    statusBox.innerHTML =
+    "Converting...";
+
+
+
+    let response =
+    await fetch(
+        "/api/upload",
+        {
+            method:"POST",
+            body:formData
+        }
+    );
+
+
+
+    let data =
+    await response.json();
+
+
+
+    if(data.files){
+
+
+        let pending =
+        data.files.length;
+
+
+
+        data.files.forEach(
+        file => {
+
+
+            waitForCompletion(
+                file,
+                function(){
+
+                    pending--;
+
+
+                    if(pending === 0){
+
+                        statusBox.innerHTML =
+                        "Done!";
+
+                    }
+
+                }
+            );
+
+
+        });
+
+
+    }
+
+
+});
+
+
+
+
+
+
+function waitForCompletion(
+    filename,
+    callback
+){
+
+
+    let name =
+    filename.replace(
+        /\.[^/.]+$/,
+        ""
+    );
+
+
+
+    let timer =
+    setInterval(
+    async function(){
+
+
+        let response =
+        await fetch(
+            "/api/status/" + name
+        );
+
+
+        let data =
+        await response.json();
+
+
+
+
+        if(data.status === "ready"){
+
+
+            clearInterval(timer);
+
+
+            callback();
+
+
+        }
+
+
+
+
+        if(data.status === "error"){
+
+
+            clearInterval(timer);
+
+
+            statusBox.innerHTML =
+            "Conversion error";
+
+
+        }
+
+
+
+    },
+    1000
+    );
+
+
+}
+
+
+</script>
+
+
+
+</body>
+
+</html>

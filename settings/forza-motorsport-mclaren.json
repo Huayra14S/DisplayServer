@@ -1,0 +1,15 @@
+{
+    "fps": 10,
+    "display_time": 5,
+    "ascii_options": {
+        "width": 1000,
+        "contrast": 1.2,
+        "brightness": 0.95,
+        "black_threshold": 45,
+        "char_ratio": 0.45,
+        "invert": false,
+        "edge_mode": false,
+        "ramp": "shaded",
+        "ramp_shift": 0
+    }
+}

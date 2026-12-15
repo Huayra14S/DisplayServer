@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Display Settings</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+    background: black;
+    color: white;
+    font-family: "Courier New", monospace;
+}
+
+body {
+    padding: 20px 25px 40px 25px;
+}
+
+.nav {
+    margin-bottom: 20px;
+}
+
+.nav a {
+    color: white;
+    text-decoration: none;
+    margin-right: 25px;
+}
+
+.nav a:hover {
+    text-decoration: underline;
+}
+
+.topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 18px;
+    border: 1px solid white;
+    padding: 12px 15px;
+}
+
+.topbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+}
+
+button {
+    background: black;
+    color: white;
+    border: 1px solid white;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    padding: 6px 14px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: white;
+    color: black;
+}
+
+select,
+input[type="text"],
+input[type="number"] {
+    background: black;
+    color: white;
+    border: 1px solid white;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    padding: 4px 6px;
+}
+
+input[type="number"] {
+    width: 72px;
+    text-align: center;
+}
+
+input[type="range"] {
+    accent-color: white;
+    vertical-align: middle;
+}
+
+label {
+    cursor: pointer;
+    user-select: none;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 20px;
+    align-items: start;
+}
+
+@media (max-width: 1000px) {
+    .workspace {
+        grid-template-columns: 1fr;
+    }
+}
+
+.preview-panel {
+    border: 1px solid white;
+    padding: 15px;
+}
+
+.preview-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    margin-bottom: 10px;
+    opacity: 0.85;
+}
+
+#stageViewport {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid white;
+    background: #050505;
+    margin: 0 auto;
+}
+
+#stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    background: black;
+    transform-origin: top left;
+    overflow: hidden;
+}
+
+#stage.show-grid {
+    background-image:
+        linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+.widget {
+    position: absolute;
+    cursor: move;
+    user-select: none;
+    touch-action: none;
+    border: 1px dashed rgba(255, 255, 255, 0.35);
+}
+
+.widget:hover {
+    border: 1px dashed rgba(255, 255, 255, 0.85);
+}
+
+.widget.selected {
+    border: 1px solid #00ff88;
+}
+
+.stage-media-widget {
+    border: none !important;
+    background: transparent !important;
+}
+
+.stage-media-widget pre {
+    background: transparent !important;
+}
+
+.widget.hidden-widget {
+    opacity: 0.25;
+}
+
+.widget-content {
+    margin: 0;
+    padding: 0;
+    font-family: "Courier New", monospace;
+    white-space: pre;
+    color: white;
+    text-align: left;
+    background: transparent;
+}
+
+.widget-tag {
+    position: absolute;
+    top: -18px;
+    left: 0;
+    font-family: "Courier New", monospace;
+    font-size: 11px;
+    line-height: 14px;
+    background: white;
+    color: black;
+    padding: 1px 5px;
+    display: none;
+    pointer-events: none;
+}
+
+.widget.selected .widget-tag {
+    display: block;
+    background: #00ff88;
+    color: black;
+}
+
+.resize-handle {
+    position: absolute;
+    right: -7px;
+    bottom: -7px;
+    width: 14px;
+    height: 14px;
+    background: #00ff88;
+    border: 1px solid black;
+    cursor: nwse-resize;
+    display: none;
+}
+
+.widget.selected .resize-handle {
+    display: block;
+}
+
+.inspector {
+    border: 1px solid white;
+    padding: 16px;
+    max-height: calc(100vh - 40px);
+    overflow-y: auto;
+}
+
+.inspector h3 {
+    margin: 0 0 14px 0;
+    font-size: 15px;
+    border-bottom: 1px solid white;
+    padding-bottom: 8px;
+}
+
+.widget-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 14px;
+}
+
+.widget-tabs button {
+    flex: 1;
+    padding: 6px 4px;
+    font-size: 11px;
+}
+
+.widget-tabs button.active {
+    background: white;
+    color: black;
+}
+
+.sub-box {
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    padding: 10px;
+    margin-bottom: 14px;
+    font-size: 12px;
+}
+
+.sub-box select,
+.sub-box input[type="text"] {
+    width: 100%;
+    margin-top: 5px;
+    margin-bottom: 8px;
+}
+
+.control-row {
+    margin-bottom: 14px;
+    font-size: 13px;
+}
+
+.control-row .row-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+}
+
+.control-row input[type="range"] {
+    width: 100%;
+}
+
+.xy-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.btn-row button {
+    flex: 1;
+    font-size: 11px;
+    padding: 5px;
+}
+
+#statusMsg {
+    font-size: 13px;
+    min-width: 110px;
+}
+
+.calib-drawer {
+    border-top: 1px dashed rgba(255, 255, 255, 0.35);
+    margin-top: 10px;
+    padding-top: 8px;
+}
+
+.calib-drawer .adj-row {
+    margin-bottom: 8px;
+    font-size: 11px;
+}
+
+.calib-drawer .adj-head {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 2px;
+}
+
+.calib-drawer input[type="range"] {
+    width: 100%;
+}
+
+.calib-drawer select {
+    width: 100%;
+    padding: 2px;
+    font-size: 11px;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="nav">
+    <a href="/">HOME</a>
+    <a href="/gallery">GALLERY</a>
+    <a href="/upload">UPLOAD</a>
+    <a href="/performance">PERFORMANCE</a>
+    <a href="/settings">SETTINGS</a>
+</div>
+
+<div class="topbar">
+
+    <div class="topbar-group">
+        <strong>LAYOUT EDITOR</strong>
+        <span>SCREEN:</span>
+        <input id="screenW" type="number" min="320" max="7680" value="1366">
+        <span>x</span>
+        <input id="screenH" type="number" min="240" max="4320" value="768">
+        <span id="screenSource" style="opacity:0.7;">(AUTO)</span>
+    </div>
+
+    <div class="topbar-group">
+        <label><input type="checkbox" id="snapToggle" checked> SNAP 10PX</label>
+        <label><input type="checkbox" id="gridToggle" checked> GRID</label>
+        <button id="saveBtn">SAVE LAYOUT</button>
+        <button id="resetBtn">RESET DEFAULT</button>
+        <span id="statusMsg"></span>
+    </div>
+
+</div>
+
+<div class="workspace">
+
+    <div class="preview-panel">
+        <div class="preview-header">
+            <span>DRAG TO MOVE | CTRL+WHEEL OR GREEN CORNER TO RESIZE</span>
+            <span id="scaleReadout">SCALE: 100%</span>
+        </div>
+
+        <div id="stageViewport">
+            <div id="stage" class="show-grid">
+
+                <div id="stageMediaContainer"></div>
+
+                <div class="widget" id="widget-performance" data-key="performance">
+                    <div class="widget-tag">STATS</div>
+                    <pre class="widget-content" id="content-performance">LOADING STATS...</pre>
+                    <div class="resize-handle" data-resize="performance"></div>
+                </div>
+
+                <div class="widget" id="widget-clock" data-key="clock">
+                    <div class="widget-tag">CLOCK</div>
+                    <pre class="widget-content" id="content-clock">LOADING CLOCK...</pre>
+                    <div class="resize-handle" data-resize="clock"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="inspector">
+
+        <h3>ELEMENT CONTROLS</h3>
+
+        <div class="widget-tabs">
+            <button data-select="gif" id="tab-gif">GIFS</button>
+            <button data-select="performance" id="tab-performance">STATS</button>
+            <button data-select="clock" id="tab-clock">CLOCK</button>
+        </div>
+
+        <div class="sub-box" id="gifPickerBox">
+            <div>EDIT POSITION FOR GIF:</div>
+            <select id="gifSelect">
+                <option value="__default__">DEFAULT (ALL GIFS)</option>
+            </select>
+            <div class="btn-row" style="margin-top:0;">
+                <button id="recoverGifBtn">CENTER THIS GIF</button>
+                <button id="clearGifCustomBtn" style="display:none;">USE DEFAULT</button>
+            </div>
+
+            <div class="btn-row" style="margin-top:6px;">
+                <button id="toggleCalibBtn" style="width:100%;">ADJUST ASCII BAKE</button>
+            </div>
+
+            <div id="calibDrawer" class="calib-drawer" style="display:none;">
+                <div class="adj-row">
+                    <div class="adj-head"><span>SHADE SHIFT (░ &rarr; ▒ &rarr; ▓ &rarr; █)</span><span id="stValShift">0</span></div>
+                    <input id="stOptShift" type="range" min="-10" max="10" step="1" value="0">
+                </div>
+                <div class="adj-row">
+                    <div class="adj-head"><span>WIDTH</span><span id="stValWidth">160</span></div>
+                    <input id="stOptWidth" type="range" min="20" max="1000" step="2" value="160">
+                </div>
+                <div class="adj-row">
+                    <div class="adj-head"><span>CONTRAST</span><span id="stValContrast">0.8</span></div>
+                    <input id="stOptContrast" type="range" min="0.1" max="4.0" step="0.05" value="0.8">
+                </div>
+                <div class="adj-row">
+                    <div class="adj-head"><span>CUTOFF</span><span id="stValThreshold">45</span></div>
+                    <input id="stOptThreshold" type="range" min="0" max="240" step="1" value="45">
+                </div>
+                <div class="adj-row">
+                    <div class="adj-head"><span>RAMP</span></div>
+                    <select id="stOptRamp">
+                        <option value="classic">Classic</option>
+                        <option value="shaded">Shaded Blocks</option>
+                        <option value="bold">Bold</option>
+                        <option value="blocks">Blocks</option>
+                        <option value="binary">Binary</option>
+                        <option value="detailed">Detailed</option>
+                    </select>
+                </div>
+                <div class="btn-row" style="margin-top:6px;">
+                    <button id="stBakeBtn" style="width:100%; background:white; color:black;">BAKE ASCII NOW</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sub-box" id="clockThemeBox" style="display:none;">
+            <div>CLOCK THEME STYLE:</div>
+            <select id="clockStyleSelect">
+                <option value="slant">Slant (Figlet)</option>
+                <option value="small">Small (Figlet)</option>
+                <option value="standard">Standard (Figlet)</option>
+                <option value="big">Big (Figlet)</option>
+                <option value="banner">Banner (#)</option>
+                <option value="shadow">Shadow (3D)</option>
+                <option value="doom">Doom (Figlet)</option>
+            </select>
+            <div>CLOCK COLOR:</div>
+            <select id="clockColorSelect">
+                <option value="white">Classic White</option>
+                <option value="green">Retro Green CRT</option>
+                <option value="amber">Retro Amber CRT</option>
+                <option value="cyan">Cyber Cyan</option>
+                <option value="red">Red LED</option>
+                <option value="matrix">Neon Matrix</option>
+            </select>
+            <div>TIME FORMAT:</div>
+            <select id="clockFormatSelect" style="margin-bottom:0;">
+                <option value="24h">24-HOUR (MILITARY)</option>
+                <option value="12h">12-HOUR (AM / PM)</option>
+            </select>
+        </div>
+
+        <div class="control-row">
+            <label>
+                <input type="checkbox" id="ctrlVisible"> SHOW ON LAPTOP DISPLAY
+            </label>
+        </div>
+
+        <div class="control-row">
+            <div class="row-head">
+                <span>FONT SIZE (SIZE)</span>
+                <input id="ctrlFontNum" type="number" min="1" max="60" step="0.5">
+            </div>
+            <input id="ctrlFontRange" type="range" min="1" max="60" step="0.5">
+        </div>
+
+        <div class="control-row">
+            <div class="row-head">
+                <span>LINE SPACING (HEIGHT)</span>
+                <input id="ctrlLineNum" type="number" min="1" max="70" step="0.5">
+            </div>
+            <input id="ctrlLineRange" type="range" min="1" max="70" step="0.5">
+        </div>
+
+        <div class="control-row xy-grid">
+            <div>
+                <div class="row-head"><span>X (PX)</span></div>
+                <input id="ctrlX" type="number" style="width:100%;">
+            </div>
+            <div>
+                <div class="row-head"><span>Y (PX)</span></div>
+                <input id="ctrlY" type="number" style="width:100%;">
+            </div>
+        </div>
+
+        <div class="control-row">
+            <div class="row-head">
+                <span>LAYER (Z-INDEX)</span>
+                <input id="ctrlZ" type="number" min="1" max="50">
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button id="centerXBtn">CENTER X</button>
+            <button id="centerYBtn">CENTER Y</button>
+        </div>
+        <div class="btn-row">
+            <button id="centerBothBtn">CENTER ON SCREEN</button>
+        </div>
+
+        <div class="sub-box" style="margin-top:16px; margin-bottom:0;">
+            <div><strong>PRESETS &amp; FULL BACKUP</strong></div>
+            <select id="presetSelect">
+                <option value="">-- SAVED PRESETS --</option>
+            </select>
+            <div class="btn-row" style="margin-top:0; margin-bottom:8px;">
+                <button id="loadPresetBtn">LOAD</button>
+                <button id="deletePresetBtn">DELETE</button>
+            </div>
+            <input id="presetNameInput" type="text" placeholder="New preset name..." style="margin-bottom:6px;">
+            <div class="btn-row" style="margin-top:0; margin-bottom:10px;">
+                <button id="savePresetBtn">SAVE AS PRESET</button>
+            </div>
+            <div class="btn-row" style="margin-top:0; border-top:1px solid rgba(255,255,255,0.25); padding-top:8px;">
+                <button id="exportBtn">EXPORT ALL (.ZIP)</button>
+                <button id="importBtn">IMPORT (.ZIP)</button>
+            </div>
+            <input id="importFileInput" type="file" accept=".zip" style="display:none;">
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+const CLOCK_COLORS = {
+    white: "#ffffff",
+    green: "#00ff66",
+    amber: "#ffb000",
+    cyan: "#00e5ff",
+    red: "#ff4444",
+    matrix: "#39ff14",
+};
+
+const stageViewport = document.getElementById("stageViewport");
+const stage = document.getElementById("stage");
+const previewPanel = document.querySelector(".preview-panel");
+const screenWInput = document.getElementById("screenW");
+const screenHInput = document.getElementById("screenH");
+const screenSourceEl = document.getElementById("screenSource");
+const scaleReadout = document.getElementById("scaleReadout");
+const statusMsg = document.getElementById("statusMsg");
+const snapToggle = document.getElementById("snapToggle");
+const gridToggle = document.getElementById("gridToggle");
+
+const gifPickerBox = document.getElementById("gifPickerBox");
+const gifSelect = document.getElementById("gifSelect");
+const clearGifCustomBtn = document.getElementById("clearGifCustomBtn");
+const stageMediaContainer = document.getElementById("stageMediaContainer");
+
+const toggleCalibBtn = document.getElementById("toggleCalibBtn");
+const calibDrawer = document.getElementById("calibDrawer");
+const stOptShift = document.getElementById("stOptShift");
+const stValShift = document.getElementById("stValShift");
+const stOptWidth = document.getElementById("stOptWidth");
+const stValWidth = document.getElementById("stValWidth");
+const stOptContrast = document.getElementById("stOptContrast");
+const stValContrast = document.getElementById("stValContrast");
+const stOptThreshold = document.getElementById("stOptThreshold");
+const stValThreshold = document.getElementById("stValThreshold");
+const stOptRamp = document.getElementById("stOptRamp");
+const stBakeBtn = document.getElementById("stBakeBtn");
+
+const clockThemeBox = document.getElementById("clockThemeBox");
+const clockStyleSelect = document.getElementById("clockStyleSelect");
+const clockColorSelect = document.getElementById("clockColorSelect");
+const clockFormatSelect = document.getElementById("clockFormatSelect");
+
+const ctrlVisible = document.getElementById("ctrlVisible");
+const ctrlFontNum = document.getElementById("ctrlFontNum");
+const ctrlFontRange = document.getElementById("ctrlFontRange");
+const ctrlLineNum = document.getElementById("ctrlLineNum");
+const ctrlLineRange = document.getElementById("ctrlLineRange");
+const ctrlX = document.getElementById("ctrlX");
+const ctrlY = document.getElementById("ctrlY");
+const ctrlZ = document.getElementById("ctrlZ");
+
+const presetSelect = document.getElementById("presetSelect");
+const presetNameInput = document.getElementById("presetNameInput");
+const importFileInput = document.getElementById("importFileInput");
+
+let layout = {
+    screen: { width: 1366, height: 768 },
+    widgets: {
+        performance: { x: 20, y: 20, fontSize: 14, lineHeight: 18, zIndex: 5, visible: true },
+        clock: {
+            x: 1060, y: 660, fontSize: 11, lineHeight: 12, zIndex: 10, visible: true,
+            style: "slant", color: "white", use24h: true,
+        },
+    },
+    media: {},
+};
+
+let presetsCache = {};
+let selectedKey = "gif";
+let selectedGifName = "__default__";
+let currentScale = 1;
+let playlistNames = [];
+let stageMediaItems = new Map();
+
+function getActiveWidgetConfig(key = selectedKey) {
+    if (key === "gif" && selectedGifName !== "__default__") {
+        if (!layout.media[selectedGifName]) {
+            layout.media[selectedGifName] = { ...(layout.widgets.gif || { x: 420, y: 80, fontSize: 10, lineHeight: 10, zIndex: 1, visible: true }) };
+        }
+        return layout.media[selectedGifName];
+    }
+    if (key === "gif") {
+        if (!layout.widgets.gif) {
+            layout.widgets.gif = { x: 420, y: 80, fontSize: 10, lineHeight: 10, zIndex: 1, visible: true };
+        }
+        return layout.widgets.gif;
+    }
+    return layout.widgets[key];
+}
+
+function updateStageScale() {
+    const sw = Math.max(320, Number(layout.screen.width) || 1366);
+    const sh = Math.max(240, Number(layout.screen.height) || 768);
+
+    const availW = Math.max(260, previewPanel.clientWidth - 34);
+    const availH = Math.max(220, window.innerHeight - 230);
+
+    currentScale = Math.min(1, availW / sw, availH / sh);
+
+    stage.style.width = sw + "px";
+    stage.style.height = sh + "px";
+    stage.style.transform = `scale(${currentScale})`;
+
+    stageViewport.style.width = Math.round(sw * currentScale) + "px";
+    stageViewport.style.height = Math.round(sh * currentScale) + "px";
+
+    scaleReadout.textContent = `SCALE: ${Math.round(currentScale * 100)}% (${sw}x${sh})`;
+}
+
+function renderWidgets() {
+    for (const key of ["performance", "clock"]) {
+        const w = layout.widgets[key];
+        const el = document.getElementById("widget-" + key);
+        const content = document.getElementById("content-" + key);
+
+        el.style.left = Math.round(w.x) + "px";
+        el.style.top = Math.round(w.y) + "px";
+        el.style.zIndex = String(w.zIndex ?? 1);
+        el.classList.toggle("selected", key === selectedKey);
+        el.classList.toggle("hidden-widget", w.visible === false);
+
+        content.style.fontSize = w.fontSize + "px";
+        content.style.lineHeight = w.lineHeight + "px";
+    }
+
+    for (const [name, item] of stageMediaItems.entries()) {
+        const cfg = (layout.media && layout.media[name]) ? layout.media[name] : (layout.widgets.gif || { x: 420, y: 80, fontSize: 10, lineHeight: 10, zIndex: 1, visible: true });
+        const el = item.element;
+        el.style.left = Math.round(cfg.x) + "px";
+        el.style.top = Math.round(cfg.y) + "px";
+        el.style.zIndex = String(cfg.zIndex ?? 1);
+        el.style.fontSize = cfg.fontSize + "px";
+        el.style.lineHeight = cfg.lineHeight + "px";
+        el.classList.toggle("selected", selectedKey === "gif" && selectedGifName === name);
+        el.classList.toggle("hidden-widget", cfg.visible === false);
+    }
+
+    const clkCfg = layout.widgets.clock;
+    document.getElementById("content-clock").style.color = CLOCK_COLORS[clkCfg.color] || "#ffffff";
+    updateClockPreview();
+    syncInspector();
+}
+
+function syncInspector() {
+    for (const key of ["gif", "performance", "clock"]) {
+        document.getElementById("tab-" + key).classList.toggle("active", key === selectedKey);
+    }
+
+    gifPickerBox.style.display = selectedKey === "gif" ? "block" : "none";
+    clearGifCustomBtn.style.display =
+        selectedKey === "gif" && selectedGifName !== "__default__" && layout.media[selectedGifName]
+            ? "inline-block"
+            : "none";
+
+    clockThemeBox.style.display = selectedKey === "clock" ? "block" : "none";
+    clockStyleSelect.value = layout.widgets.clock.style || "slant";
+    clockColorSelect.value = layout.widgets.clock.color || "white";
+    clockFormatSelect.value = layout.widgets.clock.use24h === false ? "12h" : "24h";
+
+    const w = getActiveWidgetConfig(selectedKey);
+
+    ctrlVisible.checked = w.visible !== false;
+    ctrlFontNum.value = w.fontSize;
+    ctrlFontRange.value = w.fontSize;
+    ctrlLineNum.value = w.lineHeight;
+    ctrlLineRange.value = w.lineHeight;
+    ctrlX.value = Math.round(w.x);
+    ctrlY.value = Math.round(w.y);
+    ctrlZ.value = w.zIndex ?? 1;
+}
+
+function setStatus(msg, color = "white") {
+    statusMsg.textContent = msg;
+    statusMsg.style.color = color;
+}
+
+function markUnsaved() {
+    setStatus("UNSAVED", "#ffcc00");
+}
+
+function selectWidget(key, gifName = null) {
+    selectedKey = key;
+    if (key === "gif" && gifName) {
+        selectedGifName = gifName;
+        gifSelect.value = gifName;
+    }
+    renderWidgets();
+}
+
+function centerWidget(key, axis = "both") {
+    const el = (key === "gif" && selectedGifName !== "__default__")
+        ? stageMediaItems.get(selectedGifName)?.element
+        : document.getElementById("widget-" + key);
+    if (!el) return;
+    const w = getActiveWidgetConfig(key);
+    if (axis === "x" || axis === "both") {
+        w.x = Math.round((layout.screen.width - el.offsetWidth) / 2);
+    }
+    if (axis === "y" || axis === "both") {
+        w.y = Math.round((layout.screen.height - el.offsetHeight) / 2);
+    }
+    markUnsaved();
+    renderWidgets();
+}
+
+// Ctrl + Mouse Wheel scales widgets
+window.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const hoveredWidget = e.target && e.target.closest ? e.target.closest(".widget, .stage-media-widget") : null;
+    if (hoveredWidget) {
+        if (hoveredWidget.dataset.key) {
+            selectedKey = hoveredWidget.dataset.key;
+        } else if (hoveredWidget.dataset.mediaName) {
+            selectedKey = "gif";
+            selectedGifName = hoveredWidget.dataset.mediaName;
+            gifSelect.value = selectedGifName;
+        }
+    }
+
+    const w = getActiveWidgetConfig(selectedKey);
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    const ratio = w.lineHeight / Math.max(0.5, w.fontSize);
+
+    let newFont = Math.max(1, Math.min(60, Math.round(w.fontSize * factor * 10) / 10));
+    if (newFont === w.fontSize) {
+        newFont = Math.max(1, Math.min(60, w.fontSize + (e.deltaY < 0 ? 0.5 : -0.5)));
+    }
+    w.fontSize = newFont;
+    w.lineHeight = Math.max(1, Math.min(70, Math.round(newFont * ratio * 10) / 10));
+
+    markUnsaved();
+    renderWidgets();
+}, { passive: false, capture: true });
+
+// Dragging
+let dragState = null;
+
+function setupWidgetDragging(el, getKeyFn, getCfgFn) {
+    el.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        const key = getKeyFn();
+        if (key === "gif") {
+            const mName = el.dataset.mediaName;
+            selectWidget("gif", mName);
+        } else {
+            selectWidget(key);
+        }
+
+        const resizeKey = e.target.dataset.resize;
+        const w = getCfgFn();
+
+        if (resizeKey) {
+            dragState = {
+                mode: "resize",
+                getCfg: getCfgFn,
+                startX: e.clientX,
+                startY: e.clientY,
+                origFont: w.fontSize,
+                origLine: w.lineHeight,
+                origW: Math.max(40, el.offsetWidth),
+            };
+        } else {
+            dragState = {
+                mode: "move",
+                getCfg: getCfgFn,
+                startX: e.clientX,
+                startY: e.clientY,
+                origX: w.x,
+                origY: w.y,
+                elW: el.offsetWidth,
+                elH: el.offsetHeight,
+                isGif: key === "gif",
+            };
+        }
+    });
+}
+
+setupWidgetDragging(document.getElementById("widget-performance"), () => "performance", () => layout.widgets.performance);
+setupWidgetDragging(document.getElementById("widget-clock"), () => "clock", () => layout.widgets.clock);
+
+window.addEventListener("pointermove", (e) => {
+    if (!dragState) return;
+
+    const w = dragState.getCfg();
+    const dx = (e.clientX - dragState.startX) / currentScale;
+    const dy = (e.clientY - dragState.startY) / currentScale;
+
+    if (dragState.mode === "move") {
+        let nx = dragState.origX + dx;
+        let ny = dragState.origY + dy;
+
+        if (snapToggle.checked) {
+            nx = Math.round(nx / 10) * 10;
+            ny = Math.round(ny / 10) * 10;
+        } else {
+            nx = Math.round(nx);
+            ny = Math.round(ny);
+        }
+
+        if (dragState.isGif) {
+            nx = Math.max(-(dragState.elW - 20), Math.min(layout.screen.width - 20, nx));
+            ny = Math.max(-(dragState.elH - 20), Math.min(layout.screen.height - 20, ny));
+        } else {
+            nx = Math.max(0, Math.min(layout.screen.width - 20, nx));
+            ny = Math.max(0, Math.min(layout.screen.height - 20, ny));
+        }
+
+        w.x = nx;
+        w.y = ny;
+    } else if (dragState.mode === "resize") {
+        const factor = Math.max(0.15, (dragState.origW + dx) / dragState.origW);
+        w.fontSize = Math.max(1, Math.min(60, Math.round(dragState.origFont * factor * 2) / 2));
+        w.lineHeight = Math.max(1, Math.min(70, Math.round(dragState.origLine * factor * 2) / 2));
+    }
+
+    markUnsaved();
+    renderWidgets();
+});
+
+window.addEventListener("pointerup", () => {
+    dragState = null;
+});
+
+document.querySelectorAll("[data-select]").forEach((btn) => {
+    btn.addEventListener("click", () => selectWidget(btn.dataset.select));
+});
+
+gifSelect.addEventListener("change", () => {
+    selectedGifName = gifSelect.value;
+    loadGifBakeOptions();
+    renderWidgets();
+});
+
+document.getElementById("recoverGifBtn").addEventListener("click", () => centerWidget("gif", "both"));
+
+clearGifCustomBtn.addEventListener("click", () => {
+    if (selectedGifName !== "__default__" && layout.media[selectedGifName]) {
+        delete layout.media[selectedGifName];
+        markUnsaved();
+        renderWidgets();
+    }
+});
+
+toggleCalibBtn.addEventListener("click", () => {
+    const open = calibDrawer.style.display !== "none";
+    calibDrawer.style.display = open ? "none" : "block";
+    toggleCalibBtn.textContent = open ? "ADJUST ASCII BAKE" : "HIDE ASCII BAKE";
+    if (!open) loadGifBakeOptions();
+});
+
+async function loadGifBakeOptions() {
+    const target = selectedGifName !== "__default__" ? selectedGifName : playlistNames[0];
+    if (!target) return;
+    try {
+        const res = await fetch("/api/ascii_options/" + encodeURIComponent(target), { cache: "no-store" });
+        if (res.ok) {
+            const opts = await res.json();
+            stOptShift.value = stValShift.textContent = opts.ramp_shift ?? 0;
+            stOptWidth.value = stValWidth.textContent = opts.width ?? 160;
+            stOptContrast.value = stValContrast.textContent = opts.contrast ?? 0.8;
+            stOptThreshold.value = stValThreshold.textContent = opts.black_threshold ?? 45;
+            stOptRamp.value = opts.ramp ?? "classic";
+        }
+    } catch (_) {}
+}
+
+let bakePreviewTimer = null;
+function scheduleBakePreview() {
+    stValShift.textContent = stOptShift.value;
+    stValWidth.textContent = stOptWidth.value;
+    stValContrast.textContent = stOptContrast.value;
+    stValThreshold.textContent = stOptThreshold.value;
+    clearTimeout(bakePreviewTimer);
+    bakePreviewTimer = setTimeout(async () => {
+        const target = selectedGifName !== "__default__" ? selectedGifName : playlistNames[0];
+        if (!target) return;
+        try {
+            const res = await fetch("/api/ascii_preview/" + encodeURIComponent(target), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    ramp_shift: Number(stOptShift.value) || 0,
+                    width: Number(stOptWidth.value),
+                    contrast: Number(stOptContrast.value),
+                    black_threshold: Number(stOptThreshold.value),
+                    ramp: stOptRamp.value,
+                }),
+            });
+            const data = await res.json();
+            if (data.ok && Array.isArray(data.ascii)) {
+                const item = stageMediaItems.get(target);
+                if (item) {
+                    item.data = data;
+                    item.element.textContent = data.ascii.join("\n");
+                }
+            }
+        } catch (_) {}
+    }, 100);
+}
+
+for (const el of [stOptShift, stOptWidth, stOptContrast, stOptThreshold, stOptRamp]) {
+    el.addEventListener("input", scheduleBakePreview);
+    el.addEventListener("change", scheduleBakePreview);
+}
+
+stBakeBtn.addEventListener("click", async () => {
+    const target = selectedGifName !== "__default__" ? selectedGifName : playlistNames[0];
+    if (!target) return;
+    setStatus("BAKING...", "white");
+    try {
+        await fetch("/api/rerender/" + encodeURIComponent(target), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                ramp_shift: Number(stOptShift.value) || 0,
+                width: Number(stOptWidth.value),
+                contrast: Number(stOptContrast.value),
+                black_threshold: Number(stOptThreshold.value),
+                ramp: stOptRamp.value,
+            }),
+        });
+        setStatus("BAKED & SAVED!", "#00ff88");
+        syncStageMedia();
+    } catch (_) {
+        setStatus("BAKE FAILED", "#ff5555");
+    }
+});
+
+clockStyleSelect.addEventListener("change", () => {
+    layout.widgets.clock.style = clockStyleSelect.value;
+    markUnsaved();
+    renderWidgets();
+});
+
+clockColorSelect.addEventListener("change", () => {
+    layout.widgets.clock.color = clockColorSelect.value;
+    markUnsaved();
+    renderWidgets();
+});
+
+clockFormatSelect.addEventListener("change", () => {
+    layout.widgets.clock.use24h = clockFormatSelect.value === "24h";
+    markUnsaved();
+    renderWidgets();
+});
+
+ctrlVisible.addEventListener("change", () => {
+    getActiveWidgetConfig().visible = ctrlVisible.checked;
+    markUnsaved();
+    renderWidgets();
+});
+
+function updateFont(val) {
+    const w = getActiveWidgetConfig();
+    const num = Math.max(1, Math.min(60, Number(val) || 10));
+    const ratio = w.lineHeight / Math.max(0.5, w.fontSize);
+    w.fontSize = num;
+    w.lineHeight = Math.max(1, Math.min(70, Math.round(num * ratio * 10) / 10));
+    markUnsaved();
+    renderWidgets();
+}
+
+ctrlFontNum.addEventListener("input", () => updateFont(ctrlFontNum.value));
+ctrlFontRange.addEventListener("input", () => updateFont(ctrlFontRange.value));
+
+function updateLine(val) {
+    getActiveWidgetConfig().lineHeight = Math.max(1, Math.min(70, Number(val) || 10));
+    markUnsaved();
+    renderWidgets();
+}
+
+ctrlLineNum.addEventListener("input", () => updateLine(ctrlLineNum.value));
+ctrlLineRange.addEventListener("input", () => updateLine(ctrlLineRange.value));
+
+ctrlX.addEventListener("input", () => {
+    getActiveWidgetConfig().x = Number(ctrlX.value) || 0;
+    markUnsaved();
+    renderWidgets();
+});
+
+ctrlY.addEventListener("input", () => {
+    getActiveWidgetConfig().y = Number(ctrlY.value) || 0;
+    markUnsaved();
+    renderWidgets();
+});
+
+ctrlZ.addEventListener("input", () => {
+    getActiveWidgetConfig().zIndex = Math.max(1, Math.min(50, Number(ctrlZ.value) || 1));
+    markUnsaved();
+    renderWidgets();
+});
+
+document.getElementById("centerXBtn").addEventListener("click", () => centerWidget(selectedKey, "x"));
+document.getElementById("centerYBtn").addEventListener("click", () => centerWidget(selectedKey, "y"));
+document.getElementById("centerBothBtn").addEventListener("click", () => centerWidget(selectedKey, "both"));
+
+screenWInput.addEventListener("change", () => {
+    layout.screen.width = Math.max(320, Number(screenWInput.value) || 1366);
+    screenSourceEl.textContent = "(MANUAL)";
+    markUnsaved();
+    updateStageScale();
+});
+
+screenHInput.addEventListener("change", () => {
+    layout.screen.height = Math.max(240, Number(screenHInput.value) || 768);
+    screenSourceEl.textContent = "(MANUAL)";
+    markUnsaved();
+    updateStageScale();
+});
+
+gridToggle.addEventListener("change", () => {
+    stage.classList.toggle("show-grid", gridToggle.checked);
+});
+
+window.addEventListener("resize", updateStageScale);
+
+async function saveCurrentLayout() {
+    setStatus("SAVING...", "white");
+    try {
+        const res = await fetch("/api/layout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(layout),
+        });
+        if (res.ok) {
+            setStatus("SAVED!", "#00ff88");
+        } else {
+            setStatus("SAVE ERROR", "#ff5555");
+        }
+    } catch (err) {
+        setStatus("SAVE ERROR", "#ff5555");
+    }
+}
+
+document.getElementById("saveBtn").addEventListener("click", saveCurrentLayout);
+
+document.getElementById("resetBtn").addEventListener("click", () => {
+    const sw = Number(layout.screen.width) || 1366;
+    const sh = Number(layout.screen.height) || 768;
+    layout.widgets = {
+        performance: { x: 20, y: 20, fontSize: 14, lineHeight: 18, zIndex: 5, visible: true },
+        clock: {
+            x: Math.max(20, sw - 290), y: Math.max(20, sh - 105),
+            fontSize: 11, lineHeight: 12, zIndex: 10, visible: true,
+            style: "slant", color: "white", use24h: true,
+        },
+    };
+    layout.media = {};
+    markUnsaved();
+    renderWidgets();
+});
+
+// Multi-image simultaneous preview sync in Settings
+async function syncStageMedia() {
+    try {
+        const [listRes, verRes] = await Promise.all([
+            fetch("/api/playlist", { cache: "no-store" }),
+            fetch("/api/playlist_versions", { cache: "no-store" }),
+        ]);
+        if (!listRes.ok) return;
+        playlistNames = await listRes.json();
+        const versions = verRes.ok ? await verRes.json() : {};
+
+        gifSelect.innerHTML = '<option value="__default__">DEFAULT (ALL GIFS)</option>';
+        for (const name of playlistNames) {
+            const opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            gifSelect.appendChild(opt);
+        }
+        gifSelect.value = selectedGifName;
+
+        for (const [name, item] of stageMediaItems.entries()) {
+            if (!playlistNames.includes(name)) {
+                if (item.element) item.element.remove();
+                stageMediaItems.delete(name);
+            }
+        }
+
+        for (const name of playlistNames) {
+            const ver = versions[name] || 0;
+            let entry = stageMediaItems.get(name);
+
+            if (!entry || entry.version !== ver) {
+                const mediaRes = await fetch("/api/media/" + encodeURIComponent(name), { cache: "no-store" });
+                if (!mediaRes.ok) continue;
+                const data = await mediaRes.json();
+
+                let el = entry ? entry.element : null;
+                if (!el) {
+                    el = document.createElement("pre");
+                    el.className = "widget stage-media-widget widget-content";
+                    el.dataset.mediaName = name;
+                    setupWidgetDragging(el, () => "gif", () => getActiveWidgetConfig());
+                    stageMediaContainer.appendChild(el);
+                }
+
+                let fps = Number(data.fps || 10);
+                if (!fps || fps <= 0) fps = 10;
+
+                entry = {
+                    version: ver,
+                    data: data,
+                    element: el,
+                    frameIdx: 0,
+                    lastFrameTime: performance.now(),
+                    frameDelayMs: 1000 / fps,
+                };
+                stageMediaItems.set(name, entry);
+            }
+        }
+        renderWidgets();
+    } catch (err) {}
+}
+
+function renderStagePreviewLoop() {
+    const now = performance.now();
+    for (const [name, item] of stageMediaItems.entries()) {
+        const data = item.data;
+        if (data.type === "gif" && Array.isArray(data.frames) && data.frames.length > 0) {
+            if (now - item.lastFrameTime >= item.frameDelayMs) {
+                item.frameIdx = (item.frameIdx + 1) % data.frames.length;
+                item.element.textContent = data.frames[item.frameIdx].join("\n");
+                item.lastFrameTime = now;
+            }
+        } else if (data.ascii) {
+            item.element.textContent = data.ascii.join("\n");
+        }
+    }
+    requestAnimationFrame(renderStagePreviewLoop);
+}
+
+requestAnimationFrame(renderStagePreviewLoop);
+
+// Presets & Backup
+async function loadPresets() {
+    try {
+        const res = await fetch("/api/presets", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        presetsCache = data.presets || {};
+        presetSelect.innerHTML = '<option value="">-- SAVED PRESETS --</option>';
+        for (const name of Object.keys(presetsCache).sort()) {
+            const opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            presetSelect.appendChild(opt);
+        }
+    } catch (err) {}
+}
+
+document.getElementById("savePresetBtn").addEventListener("click", async () => {
+    const name = presetNameInput.value.trim();
+    if (!name) {
+        setStatus("ENTER NAME", "#ffcc00");
+        return;
+    }
+    try {
+        const settingsCache = {};
+        for (const mName of playlistNames) {
+            const sRes = await fetch("/api/settings/" + encodeURIComponent(mName), { cache: "no-store" });
+            if (sRes.ok) settingsCache[mName] = await sRes.json();
+        }
+
+        const presetPayload = {
+            layout: layout,
+            settings: settingsCache,
+        };
+
+        const res = await fetch("/api/presets", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: name, preset: presetPayload }),
+        });
+        if (res.ok) {
+            presetNameInput.value = "";
+            await loadPresets();
+            presetSelect.value = name;
+            setStatus("PRESET SAVED!", "#00ff88");
+        }
+    } catch (err) {
+        setStatus("PRESET ERROR", "#ff5555");
+    }
+});
+
+document.getElementById("loadPresetBtn").addEventListener("click", async () => {
+    const name = presetSelect.value;
+    if (!name || !presetsCache[name]) return;
+    const p = JSON.parse(JSON.stringify(presetsCache[name]));
+    const payload = p.layout ? p : { layout: p, settings: {} };
+
+    if (payload.layout && payload.layout.widgets) layout.widgets = payload.layout.widgets;
+    if (payload.layout && payload.layout.media) layout.media = payload.layout.media;
+
+    renderWidgets();
+    await saveCurrentLayout();
+
+    if (payload.settings) {
+        for (const [mName, mSet] of Object.entries(payload.settings)) {
+            await fetch("/api/settings/" + encodeURIComponent(mName), {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(mSet),
+            });
+        }
+    }
+
+    setStatus("LOADED: " + name, "#00ff88");
+});
+
+document.getElementById("deletePresetBtn").addEventListener("click", async () => {
+    const name = presetSelect.value;
+    if (!name) return;
+    if (!confirm(`Delete preset "${name}"?`)) return;
+    await fetch("/api/presets/" + encodeURIComponent(name), { method: "DELETE" });
+    await loadPresets();
+    setStatus("PRESET DELETED", "white");
+});
+
+document.getElementById("exportBtn").addEventListener("click", () => {
+    window.location.href = "/api/export";
+});
+
+document.getElementById("importBtn").addEventListener("click", () => {
+    importFileInput.click();
+});
+
+importFileInput.addEventListener("change", async () => {
+    const file = importFileInput.files[0];
+    if (!file) return;
+    setStatus("IMPORTING...", "white");
+
+    const fd = new FormData();
+    fd.append("file", file);
+
+    try {
+        const res = await fetch("/api/import", { method: "POST", body: fd });
+        const data = await res.json();
+        if (res.ok) {
+            await loadLayout();
+            await loadPresets();
+            await syncStageMedia();
+            setStatus(`IMPORTED (${data.restored_files} FILES)`, "#00ff88");
+        } else {
+            setStatus("IMPORT ERROR", "#ff5555");
+        }
+    } catch (err) {
+        setStatus("IMPORT ERROR", "#ff5555");
+    }
+    importFileInput.value = "";
+});
+
+// Clock fonts: slant, small, standard, big, banner, shadow, doom
+const FONT_SLANT = {
+    "0": ["   ____ ", "  / __ \\", " / / / /", "/ /_/ / ", "\\____/  "],
+    "1": ["  ___", " <  /", " / / ", "/ /  ", "/_/  "],
+    "2": ["  ___ ", " |__ \\", " __/ /", "/ __/ ", "/____/"],
+    "3": ["  _____", " |__  /", "  /_ < ", "___/ / ", "/____/ "],
+    "4": [" __ __  ", "/ // /  ", "/ // /_ ", "/__  __/", "  /_/   "],
+    "5": [" ______", "/ ____/", "/___ \\ ", "___/ / ", "/____/ "],
+    "6": ["  _____", " / ___/", "/ __ \\ ", "/ /_/ /", "\\____/ "],
+    "7": ["_____", "/__ /", "  / /", " / / ", "/_/  "],
+    "8": ["  ____ ", " ( __ )", "/ __  |", "/ /_/ /", "\\____/ "],
+    "9": ["  ____ ", " / __ \\", "/ /_/ /", "\\__, / ", "/____/ "],
+    ":": ["   ", " _ ", "(_)", " _ ", "(_)"],
+};
+
+const FONT_SMALL = {
+    "0": ["  __  ", " /  \\ ", "| () |", " \\__/ "],
+    "1": [" _ ", "/ |", "| |", "|_|"],
+    "2": [" ___ ", "|_  )", " / / ", "/___|"],
+    "3": [" ____ ", "|__ / ", " |_ \\ ", "|___/ "],
+    "4": [" _ _  ", "| | | ", "|_  _|", "  |_| "],
+    "5": [" ___  ", "| __| ", "|__ \\ ", "|___/ "],
+    "6": ["  __  ", " / /  ", "/ _ \\ ", "\\___/ "],
+    "7": [" ____ ", "|__  |", "  / / ", " /_/  "],
+    "8": ["  ___  ", " ( _ ) ", " / _ \\ ", " \\___/ "],
+    "9": ["  ___ ", " / _ \\", " \\_, /", "  /_/ "],
+    ":": ["   ", " _ ", "(_)", "   "],
+};
+
+const FONT_STANDARD = {
+    "0": ["  ___  ", " / _ \\ ", "| | | |", "| |_| |", " \\___/ "],
+    "1": ["  _  ", " / | ", " | | ", " | | ", " |_| "],
+    "2": [" ____  ", "|___ \\ ", "  __) |", " / __/ ", "|_____|"],
+    "3": [" _____ ", "|___ / ", "  |_ \\ ", " ___) |", "|____/ "],
+    "4": [" _  _   ", "| || |  ", "| || |_ ", "|__   _|", "   |_|  "],
+    "5": [" ____  ", "| ___| ", "|___ \\ ", " ___) |", "|____/ "],
+    "6": ["  __   ", " / /_  ", "| '_ \\ ", "| (_) |", " \\___/ "],
+    "7": [" _____ ", "|___  |", "   / / ", "  / /  ", " /_/   "],
+    "8": ["  ___  ", " ( _ ) ", " / _ \\ ", "| (_) |", " \\___/ "],
+    "9": ["  ___  ", " / _ \\ ", "| (_) |", " \\__, |", "   /_/ "],
+    ":": ["   ", " . ", "   ", " . ", "   "],
+};
+
+const FONT_BIG = {
+    "0": ["   ___   ", "  / _ \\  ", " | | | | ", " | | | | ", " | |_| | ", "  \\___/  "],
+    "1": ["  __  ", " /_ | ", "  | | ", "  | | ", "  | | ", "  |_| "],
+    "2": ["  ___   ", " |__ \\  ", "    ) | ", "   / /  ", "  / /_  ", " |____| "],
+    "3": ["  ____  ", " |___ \\ ", "   __) |", "  |__ < ", "  ___) |", " |____/ "],
+    "4": ["  _  _   ", " | || |  ", " | || |_ ", " |__   _|", "    | |  ", "    |_|  "],
+    "5": ["  _____  ", " | ____| ", " | |__   ", " |___ \\  ", "  ___) | ", " |____/  "],
+    "6": ["   __   ", "  / /   ", " / /_   ", "| '_ \\  ", "| (_) | ", " \\___/  "],
+    "7": ["  ______  ", " |____  | ", "     / /  ", "    / /   ", "   / /    ", "  /_/     "],
+    "8": ["   ___   ", "  / _ \\  ", " | (_) | ", "  > _ <  ", " | (_) | ", "  \\___/  "],
+    "9": ["   ___   ", "  / _ \\  ", " | (_) | ", "  \\__, | ", "    / /  ", "   /_/   "],
+    ":": ["   ", "   ", " . ", "   ", " . ", "   "],
+};
+
+const FONT_BANNER = {
+    "0": ["  ###    ", " #   #   ", "#     #  ", "#     #  ", "#     #  ", " #   #   ", "  ###    "],
+    "1": ["   #     ", "  ##     ", " # #     ", "   #     ", "   #     ", "   #     ", " #####   "],
+    "2": [" #####   ", "#     #  ", "      #  ", " #####   ", "#        ", "#        ", "#######  "],
+    "3": [" #####   ", "#     #  ", "      #  ", " #####   ", "      #  ", "#     #  ", " #####   "],
+    "4": ["#        ", "#    #   ", "#    #   ", "#    #   ", "#######  ", "     #   ", "     #   "],
+    "5": ["#######  ", "#        ", "#        ", "######   ", "      #  ", "#     #  ", " #####   "],
+    "6": [" #####   ", "#     #  ", "#        ", "######   ", "#     #  ", "#     #  ", " #####   "],
+    "7": ["#######  ", "#    #   ", "    #    ", "   #     ", "  #      ", "  #      ", "  #      "],
+    "8": [" #####   ", "#     #  ", "#     #  ", " #####   ", "#     #  ", "#     #  ", " #####   "],
+    "9": [" #####   ", "#     #  ", "#     #  ", " ######  ", "      #  ", "#     #  ", " #####   "],
+    ":": ["   ", " # ", " # ", "   ", " # ", " # ", "   "],
+};
+
+const FONT_SHADOW = {
+    "0": ["   _ \\   ", "  |   |  ", "  |   |  ", " \\___/   "],
+    "1": ["  |   ", "  |   ", "  |   ", " _|   "],
+    "2": ["  ___ \\  ", "     ) | ", "    __/  ", "  _____| "],
+    "3": ["  ___ /  ", "    _ \\  ", "     ) | ", "  ____/  "],
+    "4": ["  |  |   ", "  |  |_  ", " __   _| ", "    _|   "],
+    "5": [" | ____| ", " |___ \\  ", "  ___) | ", "  ____/  "],
+    "6": ["   /     ", "   _ \\   ", "  (   |  ", "  \\___/  "],
+    "7": ["  ___    ", "     /   ", "    /    ", "  _/     "],
+    "8": ["  ( _ )  ", "  / _ \\  ", " | (_) | ", "  \\___/  "],
+    "9": ["   _ \\   ", "  (   |  ", "  \\__, | ", "    _/   "],
+    ":": ["   ", "  o", "   ", "  o"],
+};
+
+const FONT_DOOM = {
+    "0": [" _____  ", "|  _  | ", "| |/' | ", "|  /| | ", "\\ |_/ / ", " \\___/  "],
+    "1": ["  __   ", " /  |  ", " `| |  ", "  | |  ", " _| |  ", " \\___/ "],
+    "2": [" _____  ", "/ __  \\ ", "`' / /' ", "  / /   ", " ./ /___", " \\_____/"],
+    "3": [" _____  ", "|____ | ", "    / / ", "    \\ \\ ", ".___/ / ", " \\____/ "],
+    "4": ["   ___   ", "  /   |  ", " / /| |  ", "/ /_| |  ", "\\___  |  ", "    |_/  "],
+    "5": [" _____  ", "|  ___| ", "|___ \\  ", "    \\ \\ ", "/\\__/ / ", "\\____/  "],
+    "6": ["  ____  ", " / ___| ", "/ /___  ", "| ___ \\ ", "| \\_/ | ", "\\_____/ "],
+    "7": ["______  ", "|___  / ", "   / /  ", "  / /   ", " ./ /   ", " \\_/    "],
+    "8": [" _____  ", "|  _  | ", " \\ V /  ", " / _ \\  ", "| |_| | ", "\\_____/ "],
+    "9": [" _____  ", "|  _  | ", "| |_| | ", "\\____ | ", ".___/ / ", " \\____/ "],
+    ":": ["   ", "   ", " . ", "   ", " . ", "   "],
+};
+
+const CLOCK_FONTS = {
+    slant: { map: FONT_SLANT, rows: 5 },
+    small: { map: FONT_SMALL, rows: 4 },
+    standard: { map: FONT_STANDARD, rows: 5 },
+    big: { map: FONT_BIG, rows: 6 },
+    banner: { map: FONT_BANNER, rows: 7 },
+    shadow: { map: FONT_SHADOW, rows: 4 },
+    doom: { map: FONT_DOOM, rows: 6 },
+};
+
+function renderFontLines(fontMap, rows, timeStr) {
+    const lines = [];
+    for (let r = 0; r < rows; r++) {
+        lines.push([...timeStr].map((c) => (fontMap[c] || fontMap[":"])[r]).join(" "));
+    }
+    return lines;
+}
+
+function updateClockPreview() {
+    const now = new Date();
+    const style = layout.widgets.clock.style || "slant";
+    const use24h = layout.widgets.clock.use24h !== false;
+
+    let hhNum = now.getHours();
+    let suffix = "";
+    if (!use24h) {
+        suffix = hhNum >= 12 ? " PM" : " AM";
+        hhNum = hhNum % 12 || 12;
+    }
+    const hh = String(hhNum).padStart(2, "0");
+    const mm = String(now.getMinutes()).padStart(2, "0");
+    const ss = String(now.getSeconds()).padStart(2, "0");
+    const timeStr = `${hh}:${mm}:${ss}`;
+
+    const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const dateStr = `${days[now.getDay()]}  ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    const fontCfg = CLOCK_FONTS[style] || CLOCK_FONTS.slant;
+    const lines = renderFontLines(fontCfg.map, fontCfg.rows, timeStr);
+    lines.push(`${dateStr}${suffix}  [NET]`);
+    document.getElementById("content-clock").textContent = lines.join("\n");
+}
+
+async function loadStatsPreview() {
+    try {
+        const res = await fetch("/api/performance", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        let text = "";
+        for (const name in data) {
+            const pc = data[name];
+            text += `${name} (${pc.ip ?? "N/A"})\n${pc.status ?? "online"}\n`;
+            text += `CPU: (${pc.cpu_model ?? "CPU"}) ${pc.cpu ?? "N/A"}%  ${pc.cpu_temp ?? "N/A"}°C  ${pc.cpu_power ?? "N/A"}W\n`;
+            text += `RAM: ${pc.ram ?? "N/A"}\n`;
+            if (pc.system_power !== undefined && pc.system_power !== "N/A") {
+                text += `POWER: ${pc.system_power}W\n`;
+            } else if (pc.cpu_power !== undefined && pc.cpu_power !== "N/A") {
+                text += `POWER (CPU): ${pc.cpu_power}W\n`;
+            } else {
+                text += `POWER: N/A\n`;
+            }
+            text += "\n";
+        }
+        document.getElementById("content-performance").textContent = text.trim() || "NO COMPUTERS";
+    } catch (err) {}
+}
+
+async function loadLayout() {
+    try {
+        const res = await fetch("/api/layout", { cache: "no-store" });
+        if (res.ok) {
+            const data = await res.json();
+            if (data.screen) {
+                layout.screen = data.screen;
+                screenWInput.value = layout.screen.width;
+                screenHInput.value = layout.screen.height;
+                screenSourceEl.textContent = data.screen_detected ? "(LAPTOP AUTO)" : "(DEFAULT)";
+            }
+            if (data.widgets) {
+                layout.widgets = data.widgets;
+            }
+            layout.media = data.media || {};
+        }
+    } catch (err) {}
+    updateStageScale();
+    renderWidgets();
+}
+
+(async function init() {
+    await loadLayout();
+    await loadPresets();
+    await syncStageMedia();
+    updateClockPreview();
+    loadStatsPreview();
+})();
+
+setInterval(updateClockPreview, 500);
+setInterval(loadStatsPreview, 2500);
+
+</script>
+
+</body>
+
+</html>

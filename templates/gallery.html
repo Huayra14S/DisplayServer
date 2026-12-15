@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Gallery</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<style>
+
+* {
+    box-sizing:border-box;
+}
+
+html, body {
+    margin:0;
+    width:100%;
+    min-height:100%;
+    background:black;
+    color:white;
+    font-family:"Courier New", monospace;
+}
+
+body {
+    padding:30px;
+}
+
+.nav {
+    margin-bottom:40px;
+}
+
+.nav a {
+    color:white;
+    text-decoration:none;
+    margin-right:25px;
+}
+
+.nav a:hover {
+    text-decoration:underline;
+}
+
+.gallery {
+    display:grid;
+    grid-template-columns:repeat(auto-fill, 210px);
+    gap:30px;
+}
+
+.item {
+    text-align:center;
+    border:1px solid rgba(255,255,255,0.25);
+    padding:12px;
+}
+
+.gallery img {
+    width:180px;
+    height:180px;
+    object-fit:contain;
+}
+
+button {
+    background:none;
+    border:none;
+    color:white;
+    font-family:"Courier New", monospace;
+    cursor:pointer;
+    padding:3px 6px;
+}
+
+button:hover {
+    text-decoration:underline;
+}
+
+.box-btn {
+    border:1px solid white;
+    padding:5px 10px;
+    margin-top:8px;
+    font-size:12px;
+}
+
+.box-btn:hover {
+    background:white;
+    color:black;
+    text-decoration:none;
+}
+
+input[type="number"],
+input:not([type]),
+select {
+    background:black;
+    color:white;
+    border:1px solid white;
+    font-family:"Courier New", monospace;
+    text-align:center;
+}
+
+.controls input {
+    width:50px;
+}
+
+.status {
+    margin-top:5px;
+    font-size:12px;
+}
+
+.controls {
+    margin-top:10px;
+    font-size:12px;
+}
+
+/* ==========================================
+   EXACT 1:1 STAGE ASCII ADJUSTER MODAL
+   ========================================== */
+
+#adjustModal {
+    position:fixed;
+    inset:0;
+    background:rgba(0, 0, 0, 0.96);
+    display:none;
+    z-index:100;
+    padding:15px 20px;
+}
+
+#adjustModal.open {
+    display:grid;
+    grid-template-columns:1fr 340px;
+    gap:18px;
+}
+
+@media (max-width: 1050px) {
+    #adjustModal.open {
+        grid-template-columns:1fr;
+        overflow:auto;
+    }
+}
+
+.modal-preview-wrap {
+    border:1px solid white;
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    min-height:400px;
+}
+
+.modal-preview-bar {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:8px 14px;
+    border-bottom:1px solid white;
+    font-size:12px;
+    background:#080808;
+}
+
+.stage-container {
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#040404;
+    overflow:hidden;
+    padding:10px;
+}
+
+#adjStageViewport {
+    position:relative;
+    overflow:hidden;
+    border:1px solid white;
+    background:#000;
+}
+
+#adjStage {
+    position:absolute;
+    top:0;
+    left:0;
+    background:black;
+    transform-origin:top left;
+    overflow:hidden;
+}
+
+#adjStage.show-grid {
+    background-image:
+        linear-gradient(to right, rgba(255,255,255,0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255,255,255,0.08) 1px, transparent 1px);
+    background-size:40px 40px;
+}
+
+.adj-widget {
+    position:absolute;
+    user-select:none;
+}
+
+#adjWidgetGif {
+    cursor:move;
+    touch-action:none;
+    z-index:10;
+    border:1px dashed rgba(0, 255, 136, 0.6);
+}
+
+#asciiPreviewPre {
+    margin:0;
+    padding:0;
+    font-family:"Courier New", monospace;
+    white-space:pre;
+    color:white;
+    background:transparent;
+    text-align:left;
+}
+
+.ref-widget {
+    pointer-events:none;
+    opacity:0.35;
+    border:1px dotted rgba(255, 255, 255, 0.4);
+    padding:2px;
+}
+
+.ref-widget pre {
+    margin:0;
+    padding:0;
+    font-family:"Courier New", monospace;
+    white-space:pre;
+    color:white;
+}
+
+.modal-controls {
+    border:1px solid white;
+    padding:14px;
+    overflow-y:auto;
+    max-height:calc(100vh - 30px);
+}
+
+.modal-controls h3 {
+    margin:0 0 10px 0;
+    font-size:14px;
+    border-bottom:1px solid white;
+    padding-bottom:6px;
+}
+
+.section-head {
+    font-size:11px;
+    opacity:0.8;
+    margin:12px 0 8px 0;
+    text-decoration:underline;
+}
+
+.adj-row {
+    margin-bottom:10px;
+    font-size:12px;
+}
+
+.adj-head {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:3px;
+}
+
+.adj-head input[type="number"] {
+    width:70px;
+    padding:2px 4px;
+    font-size:12px;
+}
+
+.adj-row input[type="range"] {
+    width:100%;
+    accent-color:white;
+}
+
+.adj-row select {
+    width:100%;
+    padding:4px;
+    text-align:left;
+}
+
+.xy-grid {
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:8px;
+}
+
+.adj-actions {
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-top:14px;
+}
+
+#adjStatus {
+    font-size:12px;
+    min-height:18px;
+    margin-top:6px;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div class="nav">
+    <a href="/">HOME</a>
+    <a href="/gallery">GALLERY</a>
+    <a href="/upload">UPLOAD</a>
+    <a href="/performance">PERFORMANCE</a>
+    <a href="/settings">SETTINGS</a>
+</div>
+
+<div class="gallery" id="gallery"></div>
+
+
+<!-- ==========================================
+     LIVE ASCII ADJUSTER MODAL (1:1 STAGE SCALED)
+     ========================================== -->
+
+<div id="adjustModal">
+
+    <div class="modal-preview-wrap">
+        <div class="modal-preview-bar">
+            <span id="adjTitle">ASCII ADJUSTER</span>
+            <span id="adjScaleReadout" style="opacity:0.85;">SCALE: 100%</span>
+            <button class="box-btn" style="margin:0;" onclick="closeAdjuster()">CLOSE</button>
+        </div>
+        <div class="stage-container" id="stageContainer">
+            <div id="adjStageViewport">
+                <div id="adjStage" class="show-grid">
+                    <div id="adjWidgetGif" class="adj-widget">
+                        <pre id="asciiPreviewPre">LOADING PREVIEW...</pre>
+                    </div>
+                    <div id="adjWidgetPerf" class="adj-widget ref-widget">
+                        <pre id="adjContentPerf">STATS GUIDE</pre>
+                    </div>
+                    <div id="adjWidgetClock" class="adj-widget ref-widget">
+                        <pre id="adjContentClock">CLOCK GUIDE</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-controls">
+        <h3>CALIBRATION CONTROLS</h3>
+
+        <div class="section-head">POSITION &amp; DISPLAY SIZE</div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>FONT SIZE</span>
+                <input id="num-font" type="number" min="1" max="60" step="0.5" value="10">
+            </div>
+            <input id="opt-font" type="range" min="1" max="60" step="0.5" value="10">
+        </div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>LINE SPACING</span>
+                <input id="num-line" type="number" min="1" max="70" step="0.5" value="10">
+            </div>
+            <input id="opt-line" type="range" min="1" max="70" step="0.5" value="10">
+        </div>
+
+        <div class="adj-row xy-grid">
+            <div>
+                <div class="adj-head"><span>X (PX)</span></div>
+                <input id="num-x" type="number" style="width:100%;">
+            </div>
+            <div>
+                <div class="adj-head"><span>Y (PX)</span></div>
+                <input id="num-y" type="number" style="width:100%;">
+            </div>
+        </div>
+
+        <button class="box-btn" style="width:100%; margin-top:2px;" onclick="centerOnStage()">CENTER ON SCREEN</button>
+
+        <div class="section-head">ASCII BAKE &amp; SHADE STEP</div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>SHADE SHIFT (░ &rarr; ▒ &rarr; ▓ &rarr; █)</span>
+                <input id="num-shift" type="number" min="-10" max="10" step="1" value="0">
+            </div>
+            <input id="opt-shift" type="range" min="-10" max="10" step="1" value="0">
+        </div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>WIDTH (CHARS)</span>
+                <input id="num-width" type="number" min="20" max="1000" step="1" value="160">
+            </div>
+            <input id="opt-width" type="range" min="20" max="1000" step="2" value="160">
+        </div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>CONTRAST</span>
+                <input id="num-contrast" type="number" min="0.1" max="4.0" step="0.05" value="0.8">
+            </div>
+            <input id="opt-contrast" type="range" min="0.1" max="4.0" step="0.05" value="0.8">
+        </div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>BRIGHTNESS</span>
+                <input id="num-brightness" type="number" min="0.1" max="3.0" step="0.05" value="1.0">
+            </div>
+            <input id="opt-brightness" type="range" min="0.1" max="3.0" step="0.05" value="1.0">
+        </div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>BLACK CUTOFF</span>
+                <input id="num-threshold" type="number" min="0" max="240" step="1" value="45">
+            </div>
+            <input id="opt-threshold" type="range" min="0" max="240" step="1" value="45">
+        </div>
+
+        <div class="adj-row">
+            <div class="adj-head">
+                <span>ASPECT RATIO</span>
+                <input id="num-ratio" type="number" min="0.2" max="1.0" step="0.01" value="0.45">
+            </div>
+            <input id="opt-ratio" type="range" min="0.2" max="1.0" step="0.01" value="0.45">
+        </div>
+
+        <div class="adj-row">
+            <div class="adj-head"><span>CHARACTER RAMP</span></div>
+            <select id="opt-ramp">
+                <option value="classic">Classic ( .:-=+*#%@)</option>
+                <option value="shaded">Shaded Blocks ( ░▒▓█)</option>
+                <option value="bold">Bold ( .:+*#@)</option>
+                <option value="blocks">Blocks ( .oO0#)</option>
+                <option value="binary">Binary ( #)</option>
+                <option value="detailed">Detailed (70-char)</option>
+            </select>
+        </div>
+
+        <div class="adj-row">
+            <label><input id="opt-invert" type="checkbox"> INVERT COLORS</label>
+        </div>
+
+        <div class="adj-row">
+            <label><input id="opt-edge" type="checkbox"> EDGE OUTLINE MODE</label>
+        </div>
+
+        <div class="adj-actions">
+            <button class="box-btn" style="background:white; color:black;" onclick="saveAndRerender()">RE-RENDER &amp; SAVE</button>
+            <button class="box-btn" onclick="resetAdjustDefaults()">RESET DEFAULTS</button>
+        </div>
+
+        <div id="adjStatus"></div>
+    </div>
+
+</div>
+
+
+<script>
+
+const gallery = document.getElementById("gallery");
+
+async function getSettings(name) {
+    const response = await fetch("/api/settings/" + encodeURIComponent(name), { cache: "no-store" });
+    if (response.ok) {
+        return await response.json();
+    }
+    return { fps: 10, display_time: 5 };
+}
+
+async function saveSettings(name, fps, time) {
+    await fetch("/api/settings/" + encodeURIComponent(name), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fps: fps, display_time: time }),
+    });
+}
+
+async function loadGallery() {
+    gallery.innerHTML = "";
+    const response = await fetch("/api/gallery", { cache: "no-store" });
+    const images = await response.json();
+
+    for (const image of images) {
+        const name = image.replace(/\.[^/.]+$/, "");
+        const settings = await getSettings(name);
+
+        const item = document.createElement("div");
+        item.className = "item";
+        item.innerHTML = `
+            <img src="/media/${encodeURIComponent(image)}">
+            <br>
+            ${image}
+            <div class="status" id="status-${name}">ASCII READY</div>
+            <div class="controls">
+                FPS: <input id="fps-${name}" value="${settings.fps}">
+                <br>
+                TIME: <input id="time-${name}" value="${settings.display_time}"> sec
+                <br><br>
+                <button class="save" onclick="saveItem('${name}')">SAVE</button>
+                <br>
+                <button class="box-btn" onclick="openAdjuster('${name}')">ADJUST ASCII</button>
+                <br>
+                <button class="delete" onclick="deleteItem('${name}')">DELETE</button>
+            </div>
+        `;
+        gallery.appendChild(item);
+    }
+}
+
+async function saveItem(name) {
+    const fps = document.getElementById("fps-" + name).value;
+    const time = document.getElementById("time-" + name).value;
+    await saveSettings(name, fps, time);
+    const st = document.getElementById("status-" + name);
+    if (st) {
+        st.textContent = "SETTINGS SAVED";
+        setTimeout(() => { st.textContent = "ASCII READY"; }, 1500);
+    }
+}
+
+async function deleteItem(name) {
+    await fetch("/api/delete/" + encodeURIComponent(name), { method: "DELETE" });
+    loadGallery();
+}
+
+
+// ============================================================
+// EXACT 1:1 VIRTUAL STAGE ASCII ADJUSTER LOGIC
+// ============================================================
+
+const adjustModal = document.getElementById("adjustModal");
+const stageContainer = document.getElementById("stageContainer");
+const adjStageViewport = document.getElementById("adjStageViewport");
+const adjStage = document.getElementById("adjStage");
+const adjWidgetGif = document.getElementById("adjWidgetGif");
+const asciiPreviewPre = document.getElementById("asciiPreviewPre");
+const adjWidgetPerf = document.getElementById("adjWidgetPerf");
+const adjWidgetClock = document.getElementById("adjWidgetClock");
+const adjScaleReadout = document.getElementById("adjScaleReadout");
+const adjStatus = document.getElementById("adjStatus");
+
+const optShift = document.getElementById("opt-shift");
+const numShift = document.getElementById("num-shift");
+const optWidth = document.getElementById("opt-width");
+const numWidth = document.getElementById("num-width");
+const optContrast = document.getElementById("opt-contrast");
+const numContrast = document.getElementById("num-contrast");
+const optBrightness = document.getElementById("opt-brightness");
+const numBrightness = document.getElementById("num-brightness");
+const optThreshold = document.getElementById("opt-threshold");
+const numThreshold = document.getElementById("num-threshold");
+const optRatio = document.getElementById("opt-ratio");
+const numRatio = document.getElementById("num-ratio");
+const optRamp = document.getElementById("opt-ramp");
+const optInvert = document.getElementById("opt-invert");
+const optEdge = document.getElementById("opt-edge");
+
+const optFont = document.getElementById("opt-font");
+const numFont = document.getElementById("num-font");
+const optLine = document.getElementById("opt-line");
+const numLine = document.getElementById("num-line");
+const numX = document.getElementById("num-x");
+const numY = document.getElementById("num-y");
+
+let activeAdjustName = null;
+let previewTimer = null;
+let adjScale = 1;
+
+let cachedLayout = {
+    screen: { width: 1366, height: 768 },
+    widgets: {
+        gif: { x: 420, y: 80, fontSize: 10, lineHeight: 10, zIndex: 1, visible: true },
+        performance: { x: 20, y: 20, fontSize: 14, lineHeight: 18, zIndex: 5, visible: true },
+        clock: { x: 1060, y: 660, fontSize: 11, lineHeight: 12, zIndex: 10, visible: true }
+    },
+    media: {}
+};
+
+let activeMediaCfg = { x: 420, y: 80, fontSize: 10, lineHeight: 10, zIndex: 1, visible: true };
+
+function updateStageScale() {
+    const sw = Math.max(320, Number(cachedLayout.screen.width) || 1366);
+    const sh = Math.max(240, Number(cachedLayout.screen.height) || 768);
+
+    const availW = Math.max(200, stageContainer.clientWidth - 20);
+    const availH = Math.max(200, stageContainer.clientHeight - 20);
+
+    adjScale = Math.min(1, availW / sw, availH / sh);
+
+    adjStage.style.width = sw + "px";
+    adjStage.style.height = sh + "px";
+    adjStage.style.transform = `scale(${adjScale})`;
+
+    adjStageViewport.style.width = Math.round(sw * adjScale) + "px";
+    adjStageViewport.style.height = Math.round(sh * adjScale) + "px";
+
+    adjScaleReadout.textContent = `SCALE: ${Math.round(adjScale * 100)}% (${sw}x${sh})`;
+}
+
+function applyActivePosition() {
+    adjWidgetGif.style.left = Math.round(activeMediaCfg.x) + "px";
+    adjWidgetGif.style.top = Math.round(activeMediaCfg.y) + "px";
+    adjWidgetGif.style.zIndex = String(activeMediaCfg.zIndex ?? 10);
+
+    asciiPreviewPre.style.fontSize = activeMediaCfg.fontSize + "px";
+    asciiPreviewPre.style.lineHeight = activeMediaCfg.lineHeight + "px";
+
+    optFont.value = numFont.value = activeMediaCfg.fontSize;
+    optLine.value = numLine.value = activeMediaCfg.lineHeight;
+    numX.value = Math.round(activeMediaCfg.x);
+    numY.value = Math.round(activeMediaCfg.y);
+}
+
+function renderReferenceWidgets() {
+    const pw = cachedLayout.widgets.performance;
+    adjWidgetPerf.style.left = Math.round(pw.x) + "px";
+    adjWidgetPerf.style.top = Math.round(pw.y) + "px";
+    adjWidgetPerf.querySelector("pre").style.fontSize = pw.fontSize + "px";
+    adjWidgetPerf.querySelector("pre").style.lineHeight = pw.lineHeight + "px";
+
+    const cw = cachedLayout.widgets.clock;
+    adjWidgetClock.style.left = Math.round(cw.x) + "px";
+    adjWidgetClock.style.top = Math.round(cw.y) + "px";
+    adjWidgetClock.querySelector("pre").style.fontSize = cw.fontSize + "px";
+    adjWidgetClock.querySelector("pre").style.lineHeight = cw.lineHeight + "px";
+}
+
+function centerOnStage() {
+    const sw = Number(cachedLayout.screen.width) || 1366;
+    const sh = Number(cachedLayout.screen.height) || 768;
+    activeMediaCfg.x = Math.round((sw - adjWidgetGif.offsetWidth) / 2);
+    activeMediaCfg.y = Math.round((sh - adjWidgetGif.offsetHeight) / 2);
+    applyActivePosition();
+}
+
+// Drag & drop on the stage
+let isDragging = false;
+let dragStartX = 0, dragStartY = 0, dragOrigX = 0, dragOrigY = 0;
+
+adjWidgetGif.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    isDragging = true;
+    dragStartX = e.clientX;
+    dragStartY = e.clientY;
+    dragOrigX = activeMediaCfg.x;
+    dragOrigY = activeMediaCfg.y;
+    adjWidgetGif.setPointerCapture(e.pointerId);
+});
+
+adjWidgetGif.addEventListener("pointermove", (e) => {
+    if (!isDragging) return;
+    const dx = (e.clientX - dragStartX) / adjScale;
+    const dy = (e.clientY - dragStartY) / adjScale;
+    activeMediaCfg.x = Math.round(dragOrigX + dx);
+    activeMediaCfg.y = Math.round(dragOrigY + dy);
+    applyActivePosition();
+});
+
+adjWidgetGif.addEventListener("pointerup", (e) => {
+    isDragging = false;
+    try { adjWidgetGif.releasePointerCapture(e.pointerId); } catch (_) {}
+});
+
+// Ctrl + Mouse Wheel scales the image smoothly without browser zoom
+stageContainer.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    const factor = e.deltaY < 0 ? 1.08 : 0.92;
+    const ratio = activeMediaCfg.lineHeight / Math.max(0.5, activeMediaCfg.fontSize);
+
+    let newFont = Math.max(1, Math.min(60, Math.round(activeMediaCfg.fontSize * factor * 10) / 10));
+    if (newFont === activeMediaCfg.fontSize) {
+        newFont = Math.max(1, Math.min(60, activeMediaCfg.fontSize + (e.deltaY < 0 ? 0.5 : -0.5)));
+    }
+    activeMediaCfg.fontSize = newFont;
+    activeMediaCfg.lineHeight = Math.max(1, Math.min(70, Math.round(newFont * ratio * 10) / 10));
+
+    applyActivePosition();
+}, { passive: false, capture: true });
+
+function bindPair(slider, numInput, onChange) {
+    slider.addEventListener("input", () => {
+        numInput.value = slider.value;
+        onChange();
+    });
+    numInput.addEventListener("input", () => {
+        slider.value = numInput.value;
+        onChange();
+    });
+}
+
+bindPair(optFont, numFont, () => {
+    const ratio = activeMediaCfg.lineHeight / Math.max(0.5, activeMediaCfg.fontSize);
+    activeMediaCfg.fontSize = Number(numFont.value) || 10;
+    activeMediaCfg.lineHeight = Math.max(1, Math.round(activeMediaCfg.fontSize * ratio * 10) / 10);
+    applyActivePosition();
+});
+
+bindPair(optLine, numLine, () => {
+    activeMediaCfg.lineHeight = Number(numLine.value) || 10;
+    applyActivePosition();
+});
+
+numX.addEventListener("input", () => {
+    activeMediaCfg.x = Number(numX.value) || 0;
+    applyActivePosition();
+});
+
+numY.addEventListener("input", () => {
+    activeMediaCfg.y = Number(numY.value) || 0;
+    applyActivePosition();
+});
+
+bindPair(optShift, numShift, schedulePreview);
+bindPair(optWidth, numWidth, schedulePreview);
+bindPair(optContrast, numContrast, schedulePreview);
+bindPair(optBrightness, numBrightness, schedulePreview);
+bindPair(optThreshold, numThreshold, schedulePreview);
+bindPair(optRatio, numRatio, schedulePreview);
+
+for (const el of [optRamp, optInvert, optEdge]) {
+    el.addEventListener("input", schedulePreview);
+    el.addEventListener("change", schedulePreview);
+}
+
+function readOptionsFromUI() {
+    return {
+        ramp_shift: Math.max(-20, Math.min(20, Number(numShift.value) || 0)),
+        width: Math.max(20, Math.min(1000, Number(numWidth.value) || 160)),
+        contrast: Math.max(0.1, Math.min(4.0, Number(numContrast.value) || 0.8)),
+        brightness: Math.max(0.1, Math.min(3.0, Number(numBrightness.value) || 1.0)),
+        black_threshold: Math.max(0, Math.min(240, Number(numThreshold.value) || 0)),
+        char_ratio: Math.max(0.2, Math.min(1.0, Number(numRatio.value) || 0.45)),
+        ramp: optRamp.value,
+        invert: optInvert.checked,
+        edge_mode: optEdge.checked,
+    };
+}
+
+function applyOptionsToUI(opts) {
+    optShift.value = numShift.value = opts.ramp_shift ?? 0;
+    optWidth.value = numWidth.value = opts.width ?? 160;
+    optContrast.value = numContrast.value = opts.contrast ?? 0.8;
+    optBrightness.value = numBrightness.value = opts.brightness ?? 1.0;
+    optThreshold.value = numThreshold.value = opts.black_threshold ?? 45;
+    optRatio.value = numRatio.value = opts.char_ratio ?? 0.45;
+    optRamp.value = opts.ramp ?? "classic";
+    optInvert.checked = Boolean(opts.invert);
+    optEdge.checked = Boolean(opts.edge_mode);
+}
+
+function schedulePreview() {
+    if (!activeAdjustName) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(fetchLivePreview, 80);
+}
+
+async function fetchLivePreview() {
+    if (!activeAdjustName) return;
+    try {
+        const res = await fetch("/api/ascii_preview/" + encodeURIComponent(activeAdjustName), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(readOptionsFromUI()),
+        });
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.ascii)) {
+            asciiPreviewPre.textContent = data.ascii.join("\n") || "(EMPTY - LOWER BLACK CUTOFF)";
+        } else {
+            asciiPreviewPre.textContent = "PREVIEW ERROR: " + (data.error || "Unknown");
+        }
+    } catch (err) {
+        asciiPreviewPre.textContent = "PREVIEW ERROR";
+    }
+}
+
+async function openAdjuster(name) {
+    activeAdjustName = name;
+    document.getElementById("adjTitle").textContent = "ASCII ADJUSTER // " + name;
+    adjStatus.textContent = "";
+    asciiPreviewPre.textContent = "LOADING 1:1 PREVIEW...";
+    adjustModal.classList.add("open");
+
+    try {
+        const layoutRes = await fetch("/api/layout", { cache: "no-store" });
+        if (layoutRes.ok) {
+            cachedLayout = await layoutRes.json();
+        }
+    } catch (_) {}
+
+    const mediaCfg = (cachedLayout.media && cachedLayout.media[name])
+        ? cachedLayout.media[name]
+        : cachedLayout.widgets.gif;
+    activeMediaCfg = { ...mediaCfg };
+
+    updateStageScale();
+    renderReferenceWidgets();
+    applyActivePosition();
+
+    try {
+        const optRes = await fetch("/api/ascii_options/" + encodeURIComponent(name), { cache: "no-store" });
+        if (optRes.ok) {
+            applyOptionsToUI(await optRes.json());
+        }
+    } catch (_) {}
+
+    fetchLivePreview();
+}
+
+function closeAdjuster() {
+    adjustModal.classList.remove("open");
+    activeAdjustName = null;
+}
+
+function resetAdjustDefaults() {
+    applyOptionsToUI({
+        ramp_shift: 0,
+        width: 160,
+        contrast: 0.8,
+        brightness: 1.0,
+        black_threshold: 45,
+        char_ratio: 0.45,
+        ramp: "classic",
+        invert: false,
+        edge_mode: false,
+    });
+    schedulePreview();
+}
+
+async function saveAndRerender() {
+    if (!activeAdjustName) return;
+    const targetName = activeAdjustName;
+    adjStatus.textContent = "RE-RENDERING & SAVING POSITION...";
+    adjStatus.style.color = "white";
+
+    try {
+        if (!cachedLayout.media) cachedLayout.media = {};
+        cachedLayout.media[targetName] = { ...activeMediaCfg };
+        await fetch("/api/layout", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(cachedLayout),
+        });
+
+        const res = await fetch("/api/rerender/" + encodeURIComponent(targetName), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(readOptionsFromUI()),
+        });
+
+        if (!res.ok) {
+            adjStatus.textContent = "ERROR STARTING RE-RENDER";
+            adjStatus.style.color = "#ff5555";
+            return;
+        }
+
+        const timer = setInterval(async () => {
+            const stRes = await fetch("/api/status/" + encodeURIComponent(targetName), { cache: "no-store" });
+            const st = await stRes.json();
+            if (st.status === "ready") {
+                clearInterval(timer);
+                adjStatus.textContent = "SAVED & BAKED TO EXACT SCREEN POSITION!";
+                adjStatus.style.color = "#00ff88";
+            } else if (st.status === "error") {
+                clearInterval(timer);
+                adjStatus.textContent = "ERROR: " + (st.message || "Failed");
+                adjStatus.style.color = "#ff5555";
+            }
+        }, 500);
+    } catch (err) {
+        adjStatus.textContent = "REQUEST FAILED";
+        adjStatus.style.color = "#ff5555";
+    }
+}
+
+window.addEventListener("resize", () => {
+    if (adjustModal.classList.contains("open")) {
+        updateStageScale();
+    }
+});
+
+loadGallery();
+
+</script>
+
+</body>
+
+</html>

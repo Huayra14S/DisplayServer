@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>ASCII Display</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<style>
+
+html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    background: black;
+    overflow: hidden;
+    cursor: none;
+}
+
+.ascii-widget {
+    position: fixed;
+    color: white;
+    font-family: "Courier New", monospace;
+    white-space: pre;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent !important; /* True backgroundless transparency */
+}
+
+#performance {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    color: white;
+    font-family: "Courier New", monospace;
+    white-space: pre;
+    font-size: 14px;
+    line-height: 18px;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+}
+
+#clock {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 10;
+    color: white;
+    font-family: "Courier New", monospace;
+    white-space: pre;
+    font-size: 11px;
+    line-height: 12px;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    background: transparent;
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div id="screensContainer"></div>
+<pre id="performance"></pre>
+<pre id="clock">SYNCING TIME...</pre>
+
+<script>
+
+// ============================================================
+// SCREEN RESOLUTION & MULTI-IMAGE SIMULTANEOUS PLAYBACK
+// ============================================================
+
+let currentLayout = null;
+const screensContainer = document.getElementById("screensContainer");
+
+const CLOCK_COLORS = {
+    white: "#ffffff",
+    green: "#00ff66",
+    amber: "#ffb000",
+    cyan: "#00e5ff",
+    red: "#ff4444",
+    matrix: "#39ff14",
+};
+
+async function reportScreenSize() {
+    try {
+        await fetch("/api/screen", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                width: window.innerWidth,
+                height: window.innerHeight,
+            }),
+        });
+    } catch (err) {}
+}
+
+function applyWidgetLayout(el, cfg, sx, sy) {
+    if (!cfg) return;
+    if (cfg.visible === false) {
+        el.style.display = "none";
+        return;
+    }
+    const fontScale = Math.min(sx, sy);
+    el.style.display = "block";
+    el.style.left = Math.round(cfg.x * sx) + "px";
+    el.style.top = Math.round(cfg.y * sy) + "px";
+    el.style.right = "auto";
+    el.style.bottom = "auto";
+    el.style.transform = "none";
+    el.style.fontSize = (cfg.fontSize * fontScale) + "px";
+    el.style.lineHeight = (cfg.lineHeight * fontScale) + "px";
+    el.style.zIndex = String(cfg.zIndex ?? 1);
+}
+
+async function syncLayout() {
+    try {
+        const res = await fetch("/api/layout", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        currentLayout = data;
+
+        const clockCfg = data.widgets?.clock || {};
+        clockStyle = clockCfg.style || "classic";
+        clock24h = clockCfg.use24h !== false;
+        document.getElementById("clock").style.color = CLOCK_COLORS[clockCfg.color] || "#ffffff";
+
+        if (!data.customized || !data.widgets || !data.screen) {
+            return;
+        }
+        const sx = window.innerWidth / Math.max(1, Number(data.screen.width));
+        const sy = window.innerHeight / Math.max(1, Number(data.screen.height));
+
+        document.querySelectorAll(".ascii-widget").forEach((el) => {
+            const name = el.dataset.mediaName;
+            const cfg = (data.media && name && data.media[name]) ? data.media[name] : (data.widgets.gif || { x: 420, y: 80, fontSize: 10, lineHeight: 10, zIndex: 1, visible: true });
+            applyWidgetLayout(el, cfg, sx, sy);
+        });
+
+        applyWidgetLayout(document.getElementById("performance"), data.widgets.performance, sx, sy);
+        applyWidgetLayout(document.getElementById("clock"), data.widgets.clock, sx, sy);
+    } catch (err) {}
+}
+
+reportScreenSize();
+syncLayout();
+window.addEventListener("resize", () => {
+    reportScreenSize();
+    syncLayout();
+});
+setInterval(syncLayout, 2000);
+
+
+// ============================================================
+// INTERNET-ONLY ASCII CLOCK WITH THEMES
+// ============================================================
+
+const clockEl = document.getElementById("clock");
+let clockStyle = "classic";
+let clock24h = true;
+
+const FONT_CLASSIC = {
+    "0": ["####", "#  #", "#  #", "#  #", "####"],
+    "1": [" ## ", "### ", " ## ", " ## ", "####"],
+    "2": ["####", "   #", "####", "#   ", "####"],
+    "3": ["####", "   #", "####", "   #", "####"],
+    "4": ["#  #", "#  #", "####", "   #", "   #"],
+    "5": ["####", "#   ", "####", "   #", "####"],
+    "6": ["####", "#   ", "####", "#  #", "####"],
+    "7": ["####", "   #", "  # ", " #  ", " #  "],
+    "8": ["####", "#  #", "####", "#  #", "####"],
+    "9": ["####", "#  #", "####", "   #", "####"],
+    ":": ["  ", "# ", "  ", "# ", "  "],
+};
+
+const FONT_SLANT = {
+    "0": ["   ____ ", "  / __ \\", " / / / /", "/ /_/ / ", "\\____/  "],
+    "1": ["  ___", " <  /", " / / ", "/ /  ", "/_/  "],
+    "2": ["  ___ ", " |__ \\", " __/ /", "/ __/ ", "/____/"],
+    "3": ["  _____", " |__  /", "  /_ < ", "___/ / ", "/____/ "],
+    "4": [" __ __  ", "/ // /  ", "/ // /_ ", "/__  __/", "  /_/   "],
+    "5": [" ______", "/ ____/", "/___ \\ ", "___/ / ", "/____/ "],
+    "6": ["  _____", " / ___/", "/ __ \\ ", "/ /_/ /", "\\____/ "],
+    "7": ["_____", "/__ /", "  / /", " / / ", "/_/  "],
+    "8": ["  ____ ", " ( __ )", "/ __  |", "/ /_/ /", "\\____/ "],
+    "9": ["  ____ ", " / __ \\", "/ /_/ /", "\\__, / ", "/____/ "],
+    ":": ["   ", " _ ", "(_)", " _ ", "(_)"],
+};
+
+const FONT_TERRACE = {
+    "0": [" ░██████ ", "░██   ░██", "░██   ░██", "░██   ░██", "░██   ░██", "░██   ░██", " ░██████ "],
+    "1": ["  ░██ ", "░████ ", "  ░██ ", "  ░██ ", "  ░██ ", "  ░██ ", "░█████"],
+    "2": [" ░██████ ", "░██   ░██", "      ░██", " ░██████ ", "░██      ", "░██      ", "░████████"],
+    "3": [" ░██████ ", "░██   ░██", "      ░██", "  ░█████ ", "      ░██", "░██   ░██", " ░██████ "],
+    "4": ["░██   ░██", "░██   ░██", "░██   ░██", "░████████", "      ░██", "      ░██", "      ░██"],
+    "5": ["░████████", "░██      ", "░██      ", "░███████ ", "      ░██", "░██   ░██", " ░██████ "],
+    "6": [" ░██████ ", "░██      ", "░██      ", "░███████ ", "░██   ░██", "░██   ░██", " ░██████ "],
+    "7": ["░████████", "      ░██", "     ░██ ", "    ░██  ", "   ░██   ", "  ░██    ", "  ░██    "],
+    "8": [" ░██████ ", "░██   ░██", "░██   ░██", " ░██████ ", "░██   ░██", "░██   ░██", " ░██████ "],
+    "9": [" ░██████ ", "░██   ░██", "░██   ░██", " ░███████", "      ░██", "      ░██", " ░██████ "],
+    ":": ["    ", "░██ ", "░██ ", "    ", "░██ ", "░██ ", "    "],
+};
+
+const FONT_SUB_ZERO = {
+    "0": ["  ______  ", " /\\  __ \\ ", " \\ \\ \\/\\ \\", "  \\ \\____\\", "   \\/____/"],
+    "1": ["  ___  ", " /\\  \\ ", " \\ \\  \\", "  \\ \\_\\", "   \\/_/"],
+    "2": ["  ______  ", " /\\___  \\ ", " \\/__/\\  \\", " /\\  ____\\", " \\/______/"],
+    "3": ["  ______  ", " /\\  ___\\ ", " \\ \\___  \\", "  \\/\\____\\", "   \\/____/"],
+    "4": [" __  __   ", "/\\ \\/\\ \\  ", "\\ \\ \\_\\ \\ ", " \\ \\___  \\", "  \\/__/\\_\\"],
+    "5": ["  ______  ", " /\\  ___\\ ", " \\ \\ \\___ ", "  \\ \\___ \\", "   \\/____/"],
+    "6": ["  ______  ", " /\\  ___\\ ", " \\ \\  __ \\", "  \\ \\____\\", "   \\/____/"],
+    "7": [" ______  ", "/\\___  \\ ", "\\/__/\\ \\ ", "   /\\ \\ \\", "   \\/_/_/"],
+    "8": ["  ______  ", " /\\  __ \\ ", " \\ \\  __ \\", "  \\ \\____\\", "   \\/____/"],
+    "9": ["  ______  ", " /\\  __ \\ ", " \\ \\ \\_\\ \\", "  \\ \\___ \\", "   \\/____/"],
+    ":": ["    ", " __ ", "/_/ ", " __ ", "/_/ "],
+};
+
+const FONT_SEVEN_SEG = {
+    "0": [" _ ", "| |", "|_|"],
+    "1": ["   ", "  |", "  |"],
+    "2": [" _ ", " _|", "|_ "],
+    "3": [" _ ", " _|", " _|"],
+    "4": ["   ", "|_|", "  |"],
+    "5": [" _ ", "|_ ", " _|"],
+    "6": [" _ ", "|_ ", "|_|"],
+    "7": [" _ ", "  |", "  |"],
+    "8": [" _ ", "|_|", "|_|"],
+    "9": [" _ ", "|_|", " _|"],
+    ":": [" ", ".", "."],
+};
+
+const FONT_TALL = {
+    "0": ["#####", "## ##", "## ##", "## ##", "## ##", "## ##", "#####"],
+    "1": ["  ## ", " ### ", "  ## ", "  ## ", "  ## ", "  ## ", "#####"],
+    "2": ["#####", "   ##", "   ##", "#####", "##   ", "##   ", "#####"],
+    "3": ["#####", "   ##", "   ##", "#####", "   ##", "   ##", "#####"],
+    "4": ["## ##", "## ##", "## ##", "#####", "   ##", "   ##", "   ##"],
+    "5": ["#####", "##   ", "##   ", "#####", "   ##", "   ##", "#####"],
+    "6": ["#####", "##   ", "##   ", "#####", "## ##", "## ##", "#####"],
+    "7": ["#####", "   ##", "  ## ", "  ## ", " ##  ", " ##  ", " ##  "],
+    "8": ["#####", "## ##", "## ##", "#####", "## ##", "## ##", "#####"],
+    "9": ["#####", "## ##", "## ##", "#####", "   ##", "   ##", "#####"],
+    ":": ["  ", "##", "##", "  ", "##", "##", "  "],
+};
+
+const FONT_DOTS = {
+    "0": ["oooo", "o  o", "o  o", "o  o", "oooo"],
+    "1": [" oo ", "ooo ", " oo ", " oo ", "oooo"],
+    "2": ["oooo", "   o", "oooo", "o   ", "oooo"],
+    "3": ["oooo", "   o", "oooo", "   o", "oooo"],
+    "4": ["o  o", "o  o", "oooo", "   o", "   o"],
+    "5": ["oooo", "o   ", "oooo", "   o", "oooo"],
+    "6": ["oooo", "o   ", "oooo", "o  o", "oooo"],
+    "7": ["oooo", "   o", "  o ", " o  ", " o  "],
+    "8": ["oooo", "o  o", "oooo", "o  o", "oooo"],
+    "9": ["oooo", "o  o", "oooo", "   o", "oooo"],
+    ":": ["  ", "o ", "  ", "o ", "  "],
+};
+
+const FONT_CODER = {
+    "0": [" __ ", "/  \\", "\\  /", "(__)"],
+    "1": [" /| ", "  | ", "  | ", " _|_"],
+    "2": [" ___", "(_ /", "/_  ", "/___"],
+    "3": [" ___", "(__ \\", "   /", "(__/"],
+    "4": [" /| ", "/_|_|", "  | ", "  |_"],
+    "5": [" ___", "|__ ", "   \\", "\\__/"],
+    "6": [" __ ", "/__\\", "\\  /", "(__)"],
+    "7": ["____", "   /", "  / ", " /  "],
+    "8": [" __ ", "(__)", "(__)", "(__)"],
+    "9": [" __ ", "(__)", " \\/ ", "(__)"],
+    ":": ["  ", " _", "(_)", "   "]
+};
+
+const FONT_BULBHEAD = {
+    "0": ["  ___ ", " / _ \\", "| | | |", "| | | |", "| |_| |", " \\___/ "],
+    "1": [" / | ", " | | ", " | | ", " | | ", " | | ", " |_| "],
+    "2": [" ____ ", "|___ \\", "  __) |", " / __/ ", "| |___ ", "|_____|"],
+    "3": [" _____ ", "|___  /", "   / / ", "  / /  ", " / /   ", "/_/    "],
+    "4": ["|___ /", "  |_ \\", " ___) |", "|____/ ", "       ", "       "],
+    "5": [" ____ ", "| ___\\", "|___ \\", " ___) |", "|____/ ", "       "],
+    "6": ["  ___ ", " / _ \\", "| (_) |", " \\__, /", "   /_/ ", "       "],
+    "7": [" _____ ", "|___  |", "    / / ", "   / /  ", "  / /   ", " /_/    "],
+    "8": ["  ___ ", " ( _ )", " / _ \\", "| (_) |", " \\___/ ", "       "],
+    "9": ["  ___ ", " / _ \\", "| (_) |", "  \\__, |", "    /_/ ", "       "],
+    ":": ["   ", " _ ", "(_)", " _ ", "(_)", "   "]
+};
+
+const FONT_BIG = {
+    "0": [" ▄▄▄▄ ", "██  ██", "██  ██", "██  ██", " ▀▀▀▀ "],
+    "1": [" ▄█ ", "  ██ ", "  ██ ", "  ██ ", " ▄███"],
+    "2": [" ▄▄▄▄ ", "   ██ ", " ▄▄▄▀ ", "██    ", "██████"],
+    "3": [" ▄▄▄▄ ", "   ██ ", " ▄▄▄▀ ", "   ██ ", " ▀▀▀▀ "],
+    "4": [" ██  █", " ██  █", " █████", "     █", "     █"],
+    "5": [" █████", " ██   ", " ████ ", "    ██", " ▀▀▀▀ "],
+    "6": [" ▄▄▄▄ ", "██    ", "█████ ", "██  ██", " ▀▀▀▀ "],
+    "7": ["██████", "   ██ ", "  ██  ", " ██   ", " ██   "],
+    "8": [" ▄▄▄▄ ", "██  ██", " ▀▀▀▀ ", "██  ██", " ▀▀▀▀ "],
+    "9": [" ▄▄▄▄ ", "██  ██", " ▀▀▀▀█", "    ██", " ▀▀▀▀ "],
+    ":": ["  ", "██", "  ", "██", "  "]
+};
+
+function renderFontLines(fontMap, rows, timeStr) {
+    const lines = [];
+    for (let r = 0; r < rows; r++) {
+        lines.push([...timeStr].map((c) => (fontMap[c] || fontMap[":"])[r]).join(" "));
+    }
+    return lines;
+}
+
+function renderThemedClock(hh24, mm, ss, dateStr) {
+    let hhNum = Number(hh24);
+    let suffix = "";
+    if (!clock24h) {
+        suffix = hhNum >= 12 ? " PM" : " AM";
+        hhNum = hhNum % 12 || 12;
+    }
+    const hh = String(hhNum).padStart(2, "0");
+    const timeStr = `${hh}:${mm}:${ss}`;
+
+    if (clockStyle === "coder") {
+        const lines = renderFontLines(FONT_CODER, 4, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "bulbhead") {
+        const lines = renderFontLines(FONT_BULBHEAD, 6, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "big") {
+        const lines = renderFontLines(FONT_BIG, 5, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "slant") {
+        const lines = renderFontLines(FONT_SLANT, 5, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "terrace") {
+        const lines = renderFontLines(FONT_TERRACE, 7, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "sub_zero") {
+        const lines = renderFontLines(FONT_SUB_ZERO, 5, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "seven_seg") {
+        const lines = renderFontLines(FONT_SEVEN_SEG, 3, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "tall_block") {
+        const lines = renderFontLines(FONT_TALL, 7, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "dotmatrix") {
+        const lines = renderFontLines(FONT_DOTS, 5, timeStr);
+        lines.push(`${dateStr}${suffix}  [NET]`);
+        return lines.join("\n");
+    }
+
+    if (clockStyle === "framed") {
+        const segLines = renderFontLines(FONT_SEVEN_SEG, 3, timeStr);
+        const innerW = Math.max(segLines[0].length, dateStr.length + suffix.length + 7);
+        const border = "+" + "-".repeat(innerW + 2) + "+";
+        const out = [border];
+        for (const l of segLines) {
+            out.push("| " + l.padEnd(innerW) + " |");
+        }
+        out.push(border);
+        const footLeft = `${dateStr}${suffix}`;
+        const footSpaces = Math.max(1, innerW - footLeft.length - 5);
+        out.push("| " + footLeft + " ".repeat(footSpaces) + "[NET] |");
+        out.push(border);
+        return out.join("\n");
+    }
+
+    if (clockStyle === "compact") {
+        return `[ ${timeStr}${suffix} ]  ${dateStr}  [NET]`;
+    }
+
+    const lines = renderFontLines(FONT_CLASSIC, 5, timeStr);
+    lines.push(`${dateStr}${suffix}  [NET]`);
+    return lines.join("\n");
+}
+
+async function syncInternetTime() {
+    try {
+        const response = await fetch("/api/time", { cache: "no-store" });
+        if (!response.ok) throw new Error("Time API unavailable");
+        const data = await response.json();
+        if (!data.ok || typeof data.unix_ms !== "number") throw new Error("Invalid time");
+        syncBaseMs = data.unix_ms;
+        syncPerfMs = performance.now();
+        syncTzOffsetMin = Number(data.tz_offset_min) || 0;
+    } catch (err) {
+        if (syncBaseMs === null) {
+            clockEl.textContent = "NET TIME: OFFLINE";
+        }
+    }
+}
+
+function tickInternetClock() {
+    if (syncBaseMs === null || syncPerfMs === null) return;
+    const elapsed = performance.now() - syncPerfMs;
+    const shifted = new Date(syncBaseMs + elapsed + syncTzOffsetMin * 60000);
+
+    const hh = String(shifted.getUTCHours()).padStart(2, "0");
+    const mm = String(shifted.getUTCMinutes()).padStart(2, "0");
+    const ss = String(shifted.getUTCSeconds()).padStart(2, "0");
+
+    const days = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+    const yyyy = shifted.getUTCFullYear();
+    const mo = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+    const dd = String(shifted.getUTCDate()).padStart(2, "0");
+
+    clockEl.textContent = renderThemedClock(hh, mm, ss, `${days[shifted.getUTCDay()]}  ${yyyy}-${mo}-${dd}`);
+}
+
+syncInternetTime();
+setInterval(syncInternetTime, 10000);
+setInterval(tickInternetClock, 250);
+
+
+// ============================================================
+// MULTI-IMAGE SIMULTANEOUS ENGINE
+// ============================================================
+
+let activeMediaItems = new Map();
+
+async function loadSettings(name) {
+    try {
+        const response = await fetch("/api/settings/" + encodeURIComponent(name), { cache: "no-store" });
+        if (response.ok) return await response.json();
+    } catch (err) {}
+    return { fps: 10, display_time: 5, custom: false };
+}
+
+async function syncMultiPlaylist() {
+    try {
+        const [listRes, verRes] = await Promise.all([
+            fetch("/api/playlist", { cache: "no-store" }),
+            fetch("/api/playlist_versions", { cache: "no-store" }),
+        ]);
+        if (!listRes.ok) return;
+        const playlist = await listRes.json();
+        const versions = verRes.ok ? await verRes.json() : {};
+
+        for (const [name, item] of activeMediaItems.entries()) {
+            if (!playlist.includes(name)) {
+                if (item.element) item.element.remove();
+                activeMediaItems.delete(name);
+            }
+        }
+
+        for (const name of playlist) {
+            const ver = versions[name] || 0;
+            let entry = activeMediaItems.get(name);
+
+            if (!entry || entry.version !== ver) {
+                const mediaRes = await fetch("/api/media/" + encodeURIComponent(name), { cache: "no-store" });
+                if (!mediaRes.ok) continue;
+                const data = await mediaRes.json();
+                const settings = await loadSettings(name);
+
+                let el = entry ? entry.element : null;
+                if (!el) {
+                    el = document.createElement("pre");
+                    el.className = "ascii-widget";
+                    el.dataset.mediaName = name;
+                    screensContainer.appendChild(el);
+                }
+
+                let fps = settings.custom ? Number(settings.fps) : Number(data.fps || 10);
+                if (!fps || fps <= 0) fps = 10;
+
+                entry = {
+                    version: ver,
+                    data: data,
+                    element: el,
+                    frameIdx: 0,
+                    lastFrameTime: performance.now(),
+                    frameDelayMs: 1000 / fps,
+                    settings: settings,
+                };
+                activeMediaItems.set(name, entry);
+
+                if (currentLayout) {
+                    const sx = window.innerWidth / Math.max(1, Number(currentLayout.screen.width));
+                    const sy = window.innerHeight / Math.max(1, Number(currentLayout.screen.height));
+                    const cfg = (currentLayout.media && currentLayout.media[name]) ? currentLayout.media[name] : (currentLayout.widgets.gif || { x: 420, y: 80, fontSize: 10, lineHeight: 10, zIndex: 1, visible: true });
+                    applyWidgetLayout(el, cfg, sx, sy);
+                }
+            }
+        }
+    } catch (err) {}
+}
+
+function renderMultiLoop() {
+    const now = performance.now();
+    for (const [name, item] of activeMediaItems.entries()) {
+        const data = item.data;
+        if (data.type === "gif" && Array.isArray(data.frames) && data.frames.length > 0) {
+            if (now - item.lastFrameTime >= item.frameDelayMs) {
+                item.frameIdx = (item.frameIdx + 1) % data.frames.length;
+                item.element.textContent = data.frames[item.frameIdx].join("\n");
+                item.lastFrameTime = now;
+            }
+        } else if (data.ascii) {
+            item.element.textContent = data.ascii.join("\n");
+        }
+    }
+    requestAnimationFrame(renderMultiLoop);
+}
+
+syncMultiPlaylist();
+setInterval(syncMultiPlaylist, 3000);
+requestAnimationFrame(renderMultiLoop);
+
+
+// ============================================================
+// PERFORMANCE (SERVER-SYNCED TOGGLES)
+// ============================================================
+
+const performanceEl = document.getElementById("performance");
+let serverToggles = {};
+
+function getToggleState(statName) {
+    if (Object.prototype.hasOwnProperty.call(serverToggles, statName)) {
+        return Boolean(serverToggles[statName]);
+    }
+    return true;
+}
+
+async function loadPerformance() {
+    try {
+        const [response, togRes] = await Promise.all([
+            fetch("/api/performance", { cache: "no-store" }),
+            fetch("/api/toggles", { cache: "no-store" }),
+        ]);
+        if (!response.ok) {
+            performanceEl.textContent = "Performance monitor offline";
+            return;
+        }
+        if (togRes.ok) {
+            serverToggles = await togRes.json();
+        }
+
+        const data = await response.json();
+        let text = "";
+
+        for (const name in data) {
+            const pc = data[name];
+
+            let cpuLine = "";
+            if (pc.status === "offline") {
+                if (getToggleState("cpu")) cpuLine = "CPU: OFFLINE\n";
+            } else {
+                const cpuParts = [];
+                if (getToggleState("cpu")) cpuParts.push(`${pc.cpu ?? "N/A"}%`);
+                if (getToggleState("cpu_temp")) cpuParts.push(`${pc.cpu_temp ?? "N/A"}°C`);
+                if (getToggleState("cpu_power")) cpuParts.push(`${pc.cpu_power ?? "N/A"}W`);
+                if (cpuParts.length > 0) {
+                    cpuLine = `CPU: (${pc.cpu_model ?? "Unknown CPU"}) ${cpuParts.join("  ")}\n`;
+                }
+            }
+
+            const ramLine = getToggleState("ram") ? `RAM: ${pc.ram ?? "N/A"}\n` : "";
+
+            let sysPowerLine = "";
+            if (getToggleState("system_power")) {
+                if (pc.status === "offline") {
+                    sysPowerLine = "POWER: OFFLINE\n";
+                } else if (pc.system_power !== undefined && pc.system_power !== "N/A") {
+                    sysPowerLine = `POWER: ${pc.system_power}W\n`;
+                } else if (pc.cpu_power !== undefined && pc.cpu_power !== "N/A") {
+                    sysPowerLine = `POWER (CPU): ${pc.cpu_power}W\n`;
+                } else {
+                    sysPowerLine = "POWER: N/A\n";
+                }
+            }
+
+            let gpuText = "";
+            const hasGpus = Array.isArray(pc.gpus) && pc.gpus.length > 0;
+            if (hasGpus) {
+                pc.gpus.forEach((gpu, index) => {
+                    const gpuParts = [];
+                    if (getToggleState(`gpu-${index}-usage`)) gpuParts.push(`${gpu.usage ?? "N/A"}%`);
+                    if (getToggleState(`gpu-${index}-temp`)) gpuParts.push(`${gpu.temperature ?? "N/A"}°C`);
+                    if (getToggleState(`gpu-${index}-power`)) gpuParts.push(`${gpu.power ?? "N/A"}W`);
+                    if (gpuParts.length > 0) {
+                        gpuText += `GPU ${index}: (${gpu.name ?? "Unknown GPU"}) ${gpuParts.join("  ")}\n`;
+                    }
+                });
+            } else if (getToggleState("gpu")) {
+                gpuText = "GPU 0: N/A\n";
+            }
+
+            const displayName = pc.ip && pc.ip !== "N/A" ? `${name} (${pc.ip})` : name;
+            const pcLines = [displayName, pc.status ?? "N/A"];
+
+            if (cpuLine.trim()) pcLines.push(cpuLine.trim());
+            if (ramLine.trim()) pcLines.push(ramLine.trim());
+            if (sysPowerLine.trim()) pcLines.push(sysPowerLine.trim());
+            if (gpuText.trim()) {
+                for (const gpuLine of gpuText.trim().split("\n")) {
+                    if (gpuLine.trim()) pcLines.push(gpuLine.trim());
+                }
+            }
+
+            text += pcLines.join("\n") + "\n\n";
+        }
+
+        performanceEl.textContent = text.trim() === "" ? "NO COMPUTERS" : text.trimEnd();
+    } catch (err) {
+        performanceEl.textContent = "Performance monitor unavailable";
+    }
+}
+
+loadPerformance();
+setInterval(loadPerformance, 2000);
+
+</script>
+
+</body>
+
+</html>

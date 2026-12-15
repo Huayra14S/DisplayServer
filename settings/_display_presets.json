@@ -1,0 +1,55 @@
+{
+    "default": {
+        "screen": {
+            "height": 1080,
+            "width": 1920
+        },
+        "widgets": {
+            "clock": {
+                "color": "white",
+                "fontSize": 20.5,
+                "lineHeight": 22.3,
+                "style": "terrace",
+                "use24h": false,
+                "visible": true,
+                "x": 30,
+                "y": 860,
+                "zIndex": 10
+            },
+            "gif": {
+                "fontSize": 8.2,
+                "lineHeight": 8.2,
+                "visible": true,
+                "x": 400,
+                "y": -240,
+                "zIndex": 1
+            },
+            "performance": {
+                "fontSize": 20.5,
+                "lineHeight": 26.5,
+                "visible": true,
+                "x": 0,
+                "y": 20,
+                "zIndex": 5
+            }
+        },
+        "media": {
+            "nekoparadh": {
+                "fontSize": 6,
+                "lineHeight": 6,
+                "visible": true,
+                "x": 640,
+                "y": -40,
+                "zIndex": 1
+            },
+            "vanilla-neko-para_hd": {
+                "fontSize": 9.7,
+                "lineHeight": 9.7,
+                "visible": true,
+                "x": 420,
+                "y": -20,
+                "zIndex": 1
+            }
+        }
+    }
+}

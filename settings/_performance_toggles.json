@@ -1,0 +1,14 @@
+{
+    "cpu_temp": false,
+    "cpu_power": false,
+    "system_power": false,
+    "gpu-0-usage": false,
+    "gpu-0-temp": false,
+    "gpu-0-power": false,
+    "gpu-1-usage": false,
+    "gpu-1-temp": false,
+    "gpu-1-power": false,
+    "gpu-2-usage": false,
+    "gpu-2-temp": false,
+    "gpu-2-power": false
+}

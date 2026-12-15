@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Performance</title>
+
+<link rel="stylesheet" href="/static/style.css">
+
+<style>
+
+html,
+body {
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+    background: black;
+    color: white;
+    font-family: "Courier New", monospace;
+}
+
+body {
+    padding: 30px;
+    padding-bottom: 70px;
+}
+
+a {
+    color: white;
+    text-decoration: none;
+    margin-right: 25px;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+#devices {
+    margin-top: 30px;
+}
+
+.device-card {
+    border: 1px solid white;
+    padding: 20px;
+    margin-bottom: 25px;
+    width: calc(100% - 40px);
+}
+
+.device-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.device-title {
+    font-size: 20px;
+}
+
+.device-os {
+    font-size: 14px;
+    opacity: 0.7;
+}
+
+.delete-device-btn {
+    background: black;
+    color: white;
+    border: 1px solid white;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    padding: 6px 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.delete-device-btn:hover {
+    background: white;
+    color: black;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+}
+
+.stat-box {
+    border: 1px solid white;
+    padding: 15px;
+    min-height: 65px;
+}
+
+.stat-label {
+    font-size: 12px;
+    margin-bottom: 10px;
+}
+
+.stat-value {
+    font-size: 22px;
+}
+
+.device-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 20px;
+    font-size: 13px;
+}
+
+.device-toggles label {
+    cursor: pointer;
+}
+
+.device-toggles input {
+    accent-color: white;
+}
+
+.no-devices {
+    margin-top: 30px;
+}
+
+@media (max-width: 700px) {
+    body {
+        padding: 20px;
+        padding-bottom: 60px;
+    }
+
+    .device-card {
+        width: calc(100% - 40px);
+    }
+
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+<div id="links">
+    <a href="/">HOME</a>
+    <a href="/gallery">GALLERY</a>
+    <a href="/upload">UPLOAD</a>
+    <a href="/performance">PERFORMANCE</a>
+    <a href="/settings">SETTINGS</a>
+</div>
+
+<h2>PERFORMANCE</h2>
+
+<div id="devices">
+    <div class="no-devices">SEARCHING FOR DEVICES...</div>
+</div>
+
+<script>
+
+let serverToggles = {};
+
+function normalizeDevices(data) {
+    if (Array.isArray(data)) {
+        return data;
+    }
+    if (data && typeof data === "object") {
+        return Object.entries(data).map(([name, stats]) => ({
+            name: name,
+            hostname: name,
+            os: (stats && stats.os) || "unknown",
+            stats: stats || {},
+        }));
+    }
+    return [];
+}
+
+function escapeHtml(value) {
+    return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+}
+
+function getToggleState(statName) {
+    if (Object.prototype.hasOwnProperty.call(serverToggles, statName)) {
+        return Boolean(serverToggles[statName]);
+    }
+    return true;
+}
+
+function renderStatBox(statKey, label, value, suffix) {
+    return `
+        <div class="stat-box" data-stat="${escapeHtml(statKey)}">
+            <div class="stat-label">${escapeHtml(label)}</div>
+            <div class="stat-value">${escapeHtml(value)}${suffix ? escapeHtml(suffix) : ""}</div>
+        </div>
+    `;
+}
+
+function renderToggle(statKey, label) {
+    return `
+        <label>
+            <input type="checkbox" data-toggle="${escapeHtml(statKey)}" ${getToggleState(statKey) ? "checked" : ""}>
+            ${escapeHtml(label)}
+        </label>
+    `;
+}
+
+function renderDevice(device) {
+    const stats = device.stats || {};
+    const cpu = stats.cpu ?? "N/A";
+    const cpuTemp = stats.cpu_temp ?? "N/A";
+    const cpuPower = stats.cpu_power ?? "N/A";
+    const systemPower = stats.system_power ?? "N/A";
+    const ram = stats.ram ?? "N/A";
+    const gpus = Array.isArray(stats.gpus) ? stats.gpus : [];
+
+    let html = `
+        <div class="device-card" data-device="${escapeHtml(device.name || "Unknown")}">
+            <div class="device-title-row">
+                <div class="device-title">
+                    ${escapeHtml(device.name || device.hostname || "Unknown Device")}
+                    <span class="device-os">(${escapeHtml(device.os || "unknown")})</span>
+                </div>
+                <button class="delete-device-btn" data-delete="${escapeHtml(device.name || "")}">DELETE</button>
+            </div>
+            <div class="stats-grid">
+    `;
+
+    html += renderStatBox("cpu", "CPU", cpu, cpu === "N/A" || cpu === "OFFLINE" ? "" : "%");
+    html += renderStatBox("cpu_temp", "CPU TEMP", cpuTemp, cpuTemp === "N/A" || cpuTemp === "OFFLINE" ? "" : "°C");
+    html += renderStatBox("cpu_power", "CPU POWER", cpuPower, cpuPower === "N/A" || cpuPower === "OFFLINE" ? "" : "W");
+    html += renderStatBox("system_power", "SYSTEM POWER", systemPower, systemPower === "N/A" || systemPower === "OFFLINE" ? "" : "W");
+    html += renderStatBox("ram", "RAM", ram, "");
+
+    gpus.forEach((gpu, index) => {
+        const gpuName = gpu.name || `GPU ${index + 1}`;
+        const gpuUsage = gpu.usage ?? "N/A";
+        const gpuTemp = gpu.temperature ?? "N/A";
+        const gpuPower = gpu.power ?? "N/A";
+
+        html += renderStatBox(`gpu-${index}-usage`, `${gpuName} USAGE`, gpuUsage, "%");
+        html += renderStatBox(`gpu-${index}-temp`, `${gpuName} TEMP`, gpuTemp, "°C");
+        html += renderStatBox(`gpu-${index}-power`, `${gpuName} POWER`, gpuPower, "W");
+    });
+
+    html += `</div><div class="device-toggles">`;
+    html += renderToggle("cpu", "CPU USAGE");
+    html += renderToggle("cpu_temp", "CPU TEMP");
+    html += renderToggle("cpu_power", "CPU POWER");
+    html += renderToggle("system_power", "SYSTEM POWER");
+    html += renderToggle("ram", "RAM");
+
+    if (gpus.length > 0) {
+        gpus.forEach((gpu, index) => {
+            const gpuLabel = gpus.length > 1 ? `GPU ${index + 1}` : "GPU";
+            html += renderToggle(`gpu-${index}-usage`, `${gpuLabel} USAGE`);
+            html += renderToggle(`gpu-${index}-temp`, `${gpuLabel} TEMP`);
+            html += renderToggle(`gpu-${index}-power`, `${gpuLabel} POWER`);
+        });
+    } else {
+        html += renderToggle("gpu", "GPU");
+    }
+
+    html += `</div></div>`;
+    return html;
+}
+
+function restoreToggleStates() {
+    document.querySelectorAll("[data-toggle]").forEach((toggle) => {
+        const statName = toggle.dataset.toggle;
+        const enabled = toggle.checked;
+        document.querySelectorAll(`[data-stat="${statName}"]`).forEach((box) => {
+            box.style.display = enabled ? "" : "none";
+        });
+    });
+}
+
+document.addEventListener("change", async function (event) {
+    const toggle = event.target.closest("[data-toggle]");
+    if (!toggle) return;
+
+    const statName = toggle.dataset.toggle;
+    const enabled = toggle.checked;
+    serverToggles[statName] = enabled;
+
+    document.querySelectorAll(`[data-stat="${statName}"]`).forEach((box) => {
+        box.style.display = enabled ? "" : "none";
+    });
+
+    try {
+        await fetch("/api/toggles", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ [statName]: enabled }),
+        });
+    } catch (err) {}
+});
+
+document.addEventListener("click", async function (event) {
+    const button = event.target.closest("[data-delete]");
+    if (!button) return;
+
+    const deviceName = button.dataset.delete;
+    if (!confirm("Delete " + deviceName + "? This cannot be undone.")) return;
+
+    try {
+        const response = await fetch("/api/devices/" + encodeURIComponent(deviceName), { method: "DELETE" });
+        if (!response.ok) {
+            alert("Failed to delete device.");
+            return;
+        }
+        loadPerformance();
+    } catch (error) {
+        alert("Failed to delete device.");
+    }
+});
+
+async function loadPerformance() {
+    try {
+        const [perfRes, togRes] = await Promise.all([
+            fetch("/api/performance", { cache: "no-store" }),
+            fetch("/api/toggles", { cache: "no-store" }),
+        ]);
+        if (!perfRes.ok) throw new Error("HTTP " + perfRes.status);
+        if (togRes.ok) {
+            serverToggles = await togRes.json();
+        }
+        const data = await perfRes.json();
+        const devices = normalizeDevices(data);
+        const container = document.getElementById("devices");
+
+        if (devices.length === 0) {
+            container.innerHTML = `<div class="no-devices">NO CONNECTED DEVICES</div>`;
+            return;
+        }
+
+        container.innerHTML = devices.map(renderDevice).join("");
+        restoreToggleStates();
+    } catch (error) {
+        console.error("Performance loading error:", error);
+    }
+}
+
+loadPerformance();
+setInterval(loadPerformance, 1000);
+
+</script>
+
+</body>
+
+</html>
